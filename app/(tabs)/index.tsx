@@ -16,6 +16,7 @@
  * Données : tout vient de Supabase via les stores Zustand (authStore, projectStore, progressStore).
  */
 
+import { useExploreStore } from '../../stores/exploreStore';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -234,6 +235,7 @@ export default function HomeScreen() {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active' && user?.id) {
         loadUserChallenges(user.id);
+        useExploreStore.getState().loadWishes(user.id);
         const challengeId = useProjectStore.getState().activeChallenge?.id;
         if (challengeId) {
           loadChallengeProgress(challengeId);
