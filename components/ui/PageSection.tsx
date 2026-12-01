@@ -19,7 +19,7 @@
 
 import { CheckIcon, RotateCcwIcon } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { spacing } from '../../utils/constants';
 import GlassButton from './GlassButton';
@@ -87,8 +87,8 @@ export default function PageSection({
               // En fondu : le verre qui naît dans une vue en fondu reste translucide
               <Animated.View entering={FadeIn.duration(180)} pointerEvents="box-none" style={styles.actions}>
                 {/* Secondaire : notre rond en verre, à la taille du ✓ */}
-                <GlassButton icon={RotateCcwIcon} accessibilityLabel="Annuler" onPress={onUndo} />
-                <RoundButton icon={CheckIcon} variant="dark" label="Enregistrer ma page" onPress={onSave} />
+                <GlassButton icon={RotateCcwIcon} accessibilityLabel="Annuler" onPress={() => { Keyboard.dismiss(); onUndo(); }} />
+                <RoundButton icon={CheckIcon} variant="dark" label="Enregistrer ma page" onPress={() => { Keyboard.dismiss(); onSave(); }} />
               </Animated.View>
             ) : noteActions ? (
               <Animated.View entering={FadeIn.duration(180)} pointerEvents="box-none" style={styles.actions}>
