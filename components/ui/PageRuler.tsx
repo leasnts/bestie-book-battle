@@ -38,7 +38,7 @@ import { feel } from '../../utils/feel';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutChangeEvent, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, LayoutChangeEvent, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -53,6 +53,9 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  withDelay,
+  withRepeat,
+  withSequence,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -144,6 +147,8 @@ const DOT_UNREAD = '#d9d0c5';
 const stitchThick = (page: number) => (page % 10 === 0 ? 3.6 : 2.6);
 
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
+/** Pour le fil d'animation, qui ne sait pas emporter l'objet Keyboard lui-même */
+const dismissKeyboard = () => Keyboard.dismiss();
 
 export default function PageRuler({ centerBias = 0, currentPage, totalPages, onPageChange, fontSize = 88, club = [], unit = 'pages', actions }: PageRulerProps) {
   const [width, setWidth] = useState(0);
@@ -232,14 +237,19 @@ export default function PageRuler({ centerBias = 0, currentPage, totalPages, onP
   // Où la règle est déjà en train de se poser : un `scrollTo` peut renvoyer tout de
   // suite une fin d'élan, qui rappellerait `settle` à l'infini (pile d'appels pleine)
   const settleTarget = useSharedValue(-1);
+  // La règle est en mouvement sous un geste : la goutte s'étire. Une fois posée, nos
+  // propres défilements (calage, ↺, clavier) ne la touchent plus : sinon ils
+  // coupaient son retour en ressort et elle restait étirée
+  const moving = useSharedValue(false);
 
   const settle = (x: number) => {
     'worklet';
+    moving.value = false;
     stretch.value = withSpring(0, { damping: 7, stiffness: 160 });
     lag.value = withSpring(0, { damping: 14, stiffness: 160 });
     const page = Math.max(0, Math.min(totalPages, Math.round(x / STEP)));
     // Arrêt en douceur pile sur la page
-    if (Math.abs(page * STEP - x) > 0.5 && settleTarget.value !== page) {
+    if (Math.abs(page * STEP - x) > 0.01 && settleTarget.value !== page) {
       settleTarget.value = page;
       scrollTo(listRef, page * STEP, 0, true);
     }
@@ -253,6 +263,7 @@ export default function PageRuler({ centerBias = 0, currentPage, totalPages, onP
       const v = x - prevX.value;
       prevX.value = x;
       scrollX.value = x;
+      if (!moving.value) return;
       stretch.value += (Math.min(0.5, Math.abs(v) * 0.045) - stretch.value) * 0.35;
       lag.value += (Math.max(-9, Math.min(9, -v * 0.8)) - lag.value) * 0.35;
       const page = Math.max(0, Math.min(totalPages, Math.round(x / STEP)));
@@ -263,6 +274,8 @@ export default function PageRuler({ centerBias = 0, currentPage, totalPages, onP
     },
     onBeginDrag: () => {
       driving.value = false;
+      moving.value = true;
+      runOnJS(dismissKeyboard)();
       settleTarget.value = -1;
       userActive.value = true;
     },
@@ -290,6 +303,7 @@ export default function PageRuler({ centerBias = 0, currentPage, totalPages, onP
     .activeOffsetX([-8, 8])
     .onStart(() => {
       driving.value = true;
+      moving.value = true;
       settleTarget.value = -1;
       userActive.value = true;
       drive.value = scrollX.value;
@@ -307,14 +321,40 @@ export default function PageRuler({ centerBias = 0, currentPage, totalPages, onP
       });
     });
 
+  // Toucher le chiffre : le clavier s'ouvre, on tape sa page, la règle y file
+  const inputRef = useRef<TextInputInstance>(null);
+  const [typed, setTyped] = useState('');
+  const [typing, setTyping] = useState(false);
+  const startTyping = useCallback(() => {
+    setTyped('');
+    inputRef.current?.focus();
+  }, []);
+  const onType = useCallback(
+    (raw: string) => {
+      const digits = raw.replace(/\D/g, '').slice(0, String(totalPages).length);
+      setTyped(digits);
+      if (digits === '') return;
+      const page = Math.min(totalPages, Number(digits));
+      if (page !== pageRef.current) onPageChange(page);
+    },
+    [onPageChange, totalPages],
+  );
+  const numberTap = Gesture.Tap().onEnd(() => {
+    runOnJS(startTyping)();
+  });
+  const numberGesture = Gesture.Race(numberPan, numberTap);
+
   // Changement venu d'ailleurs (↺ annuler, chargement) : la règle suit
   useEffect(() => {
     if (width === 0 || currentPage === shownPage.current) return;
     shownPage.current = currentPage;
     lastPage.value = currentPage;
     userActive.value = false;
+    moving.value = false;
+    stretch.value = withSpring(0, { damping: 7, stiffness: 160 });
+    lag.value = withSpring(0, { damping: 14, stiffness: 160 });
     listRef.current?.scrollToOffset({ offset: currentPage * STEP, animated: true });
-  }, [currentPage, width, lastPage, listRef, userActive]);
+  }, [currentPage, width, lastPage, listRef, userActive, moving, stretch, lag]);
 
   // Au premier affichage, on se cale vraiment sur ma page (la liste dessine alors
   // les dizaines autour d'elle, et la loupe part du bon endroit)
@@ -348,10 +388,25 @@ export default function PageRuler({ centerBias = 0, currentPage, totalPages, onP
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
     >
-      <GestureDetector gesture={numberPan}>
+      <GestureDetector gesture={numberGesture}>
         {/* Déplacé par transform : la mise en page (et donc la mesure) ne bouge pas */}
         <View style={[styles.numberBlock, { paddingBottom: totalRoom, transform: [{ translateY: -lift }] }]} onLayout={onNumberLayout}>
-          <InkNumber page={currentPage} total={totalPages} fontSize={fittedSize} scrollX={scrollX} unit={unit} />
+          <InkNumber page={currentPage} total={totalPages} fontSize={fittedSize} scrollX={scrollX} unit={unit} typing={typing} />
+          {/* Le champ du clavier, invisible : c'est le chiffre à l'encre qui montre la page tapée */}
+          <TextInput
+            ref={inputRef}
+            value={typed}
+            onChangeText={onType}
+            onFocus={() => setTyping(true)}
+            onBlur={() => setTyping(false)}
+            keyboardType="number-pad"
+            caretHidden
+            contextMenuHidden
+            pointerEvents="none"
+            accessible={false}
+            importantForAccessibility="no"
+            style={styles.typing}
+          />
         </View>
       </GestureDetector>
 
@@ -426,7 +481,10 @@ function InkNumber({
   fontSize,
   scrollX,
   unit,
+  typing,
 }: {
+  /** Le clavier est ouvert sur le chiffre : un curseur clignote à sa droite */
+  typing: boolean;
   page: number;
   total: number;
   fontSize: number;
@@ -452,6 +510,10 @@ function InkNumber({
   const ease = (x: number) => {
     'worklet';
     const f = Math.max(0, Math.min(1, x / STEP - Math.floor(x / STEP + 1e-3)));
+    // À un poil d'une page (règle posée à une fraction de point près), on est sur
+    // la page : sinon les doubles flous restaient visibles, pâles et décalés
+    if (f < 0.03) return 0;
+    if (f > 0.97) return 1;
     return f * f * (3 - 2 * f);
   };
   const out = (dx: number, dy: number, k: number) =>
@@ -520,6 +582,14 @@ function InkNumber({
           sur {total}
         </Text>
       )}
+      {typing && (
+        <Caret
+          height={Math.round(fontSize * 0.78)}
+          top={baseline - Math.round(fontSize * 0.78)}
+          // Après le chiffre ; en % ou en nombre de pages, après le signe calé à sa droite
+          left={40 + numberWidth + (unit === 'pages' ? fontSize * 0.06 : (unit === 'percent' ? percentSize : unitSize) * 0.55)}
+        />
+      )}
       {/* Le chiffre est le masque d'un dégradé d'encre : jamais d'aplat (DA) */}
       <MaskedView
         style={StyleSheet.absoluteFill}
@@ -537,9 +607,32 @@ function InkNumber({
   );
 }
 
+/** Le curseur du clavier : une barre rouge qui clignote, comme celui d'iOS */
+function Caret({ left, top, height }: { left: number; top: number; height: number }) {
+  const blink = useSharedValue(1);
+  useEffect(() => {
+    blink.value = withRepeat(
+      withSequence(withDelay(500, withTiming(0, { duration: 120 })), withDelay(380, withTiming(1, { duration: 120 }))),
+      -1,
+    );
+  }, [blink]);
+  const style = useAnimatedStyle(() => ({ opacity: blink.value }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.caret, { left, top, height }, style]}>
+      <LinearGradient colors={accentGradient} style={StyleSheet.absoluteFill} />
+    </Animated.View>
+  );
+}
+
 // ─── La règle ────────────────────────────────────────────────────────
 
-/** Dix pages de règle : dix points */
+/**
+ * Dix pages de règle : dix points. Fil sable tant qu'elles sont à lire, chocolat
+ * une fois lues. Les points chocolat sont un second rang posé dessus, découpé
+ * au centre de l'écran (là où on en est) : une seule animation par dizaine au
+ * lieu d'une par point (des centaines, recalculées à chaque image, la règle
+ * accrochait). Teinte unie : à cette taille un dégradé ne se voit pas.
+ */
 const Decade = React.memo(function Decade({
   index,
   totalPages,
@@ -551,29 +644,32 @@ const Decade = React.memo(function Decade({
 }) {
   const first = index * 10;
   const count = Math.min(10, totalPages - first + 1);
+  // Le bord du découpage : à mi-chemin entre ma page et la suivante
+  const reveal = useAnimatedStyle(() => {
+    const w = Math.max(0, Math.min(DECADE, scrollX.value - first * STEP + STEP));
+    return { transform: [{ translateX: w - DECADE }] };
+  });
+  const counter = useAnimatedStyle(() => {
+    const w = Math.max(0, Math.min(DECADE, scrollX.value - first * STEP + STEP));
+    return { transform: [{ translateX: DECADE - w }] };
+  });
+  const dots = (color: string) =>
+    Array.from({ length: count }, (_, i) => {
+      const t = stitchThick(first + i);
+      return (
+        <View
+          key={i}
+          style={[styles.dot, { left: STEP / 2 + i * STEP - t / 2, width: t, height: t, marginTop: -t / 2, borderRadius: t / 2, backgroundColor: color }]}
+        />
+      );
+    });
   return (
     <View style={styles.decade}>
-      {Array.from({ length: count }, (_, i) => (
-        <Dot key={i} page={first + i} left={i * STEP} scrollX={scrollX} />
-      ))}
+      <View style={styles.dotRow}>{dots(DOT_UNREAD)}</View>
+      <Animated.View style={[styles.dotRow, styles.readClip, reveal]}>
+        <Animated.View style={[StyleSheet.absoluteFill, counter]}>{dots(DOT_READ)}</Animated.View>
+      </Animated.View>
     </View>
-  );
-});
-
-/**
- * Un point = une page : fil sable tant qu'elle est à lire, chocolat
- * une fois lue. Une seule vue par point, teinte unie : à cette taille un dégradé
- * ne se voit pas, et la règle en affiche des centaines (la goutte garde les siens).
- */
-const Dot = React.memo(function Dot({ page, left, scrollX }: { page: number; left: number; scrollX: SharedValue<number> }) {
-  const t = stitchThick(page);
-  const ink = useAnimatedStyle(() => ({
-    backgroundColor: scrollX.value >= page * STEP - STEP / 2 ? DOT_READ : DOT_UNREAD,
-  }));
-  return (
-    <Animated.View
-      style={[styles.dot, { left: left - t / 2, width: t, height: t, marginTop: -t / 2, borderRadius: t / 2 }, ink]}
-    />
   );
 });
 
@@ -824,6 +920,29 @@ const styles = StyleSheet.create({
   dot: {
     position: 'absolute',
     top: LINE_Y,
+  },
+  // Les points d'une dizaine, décalés d'un demi-pas pour que le premier ne soit pas coupé
+  dotRow: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: -STEP / 2,
+    width: DECADE,
+  },
+  readClip: {
+    overflow: 'hidden',
+  },
+  caret: {
+    position: 'absolute',
+    width: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  typing: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
   },
   pin: {
     position: 'absolute',
