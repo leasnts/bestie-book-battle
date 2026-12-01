@@ -4,7 +4,7 @@ export default {
   expo: {
     name: IS_DEV ? "chapi (Dev)" : "chapi",
     slug: "bestie-book-battle",
-    version: "2.0.0",
+    version: "2.0.1",
     orientation: "portrait",
     icon: "./assets/images/app_icon.png",
     scheme: "bestie-book-battle",
@@ -82,8 +82,10 @@ export default {
     ],
     updates: {
       url: "https://u.expo.dev/47b87edb-68d3-47d9-8b2b-a46859cc2ea1",
+      // Le canal des mises à jour OTA : sans lui, le serveur d'Expo refuse (la 2.0.0 n'en avait pas)
+      requestHeaders: { "expo-channel-name": "production" },
     },
-    runtimeVersion: "1.0.0",
+    runtimeVersion: "2.0.1",
     experiments: {
       typedRoutes: true,
     },
