@@ -8,26 +8,29 @@
  *    │ Nouveautés                    │
  *    │ ▐██▌ ┏━━┓ ▛▀▀▜ ▐██▌ →         │
  *    │ ░░░░░░░░░░░░░░░░░░░░          │
- *    │ Genres                        │
- *    │ [Contemporain] [Thriller] [… →│
  *    │ Populaire sur les réseaux     │
  *    │ ▐██▌ ┏━━┓ ▛▀▀▜ ▐██▌ →         │
  *    │ ░░░░░░░░░░░░░░░░░░░░          │
  *    │ Auteur·ices                   │
  *    │ (▐█▌) (▐█▌) (▐█▌) (▐█▌) →     │
+ *    │ Genres                        │
+ *    │ [Contempo    ] [Thriller    ] │
+ *    │ [▐▌▐▌▐▌      ] [▐▌▐▌▐▌      ] │
+ *    │ …                             │
  *    └───────────────────────────────┘
  *
  * - **Recherche** : titre, auteur ou saga. Taper remplace les étagères par les
  *   résultats au fil de la frappe (Apple Books, repli Open Library ; les
  *   livres des étagères qui correspondent d'abord, sans attendre le réseau).
  * - **Nouveautés** : en premier, parus ces derniers mois et déjà bien lus.
- * - **Genres** : une rangée de petites cartes aquarelle qui défile ; toucher un genre remplace la
- *   page par la liste de ses livres (bouton retour pour revenir). Rester dans
- *   l'onglet évite d'empiler un sheet sous la fiche du livre.
  * - **Populaire sur les réseaux** : les livres qui tournent en ce moment
  *   (TikTok, Instagram…), sans nommer un réseau en particulier.
- * - **Auteur·ices** : en dernier ; les plus lu·es, photo (ou initiales) en
- *   rond ; toucher lance la recherche (constants/exploreAuthors.json).
+ * - **Auteur·ices** : les plus lu·es, photo (ou initiales) en rond ; toucher
+ *   lance la recherche (constants/exploreAuthors.json).
+ * - **Genres** : en dernier (Lea, 2026-12-02), une grille de cartes aquarelle à
+ *   deux colonnes, trois couvertures du genre en bas pour donner envie ;
+ *   toucher un genre remplace la page par la liste de ses livres (bouton retour
+ *   pour revenir). Rester dans l'onglet évite d'empiler un sheet sous la fiche.
  *
  * Une vingtaine de livres par étagère, une quinzaine par genre : avec huit,
  * on arrivait vite au bout (Lea, 2026-11-11).
@@ -197,11 +200,12 @@ export default function ExploreScreen() {
             {NEW_RELEASES && (
               <ExploreShelf label={NEW_RELEASES.label} books={NEW_RELEASES.books} onSelect={handleOpen} />
             )}
-            <ExploreGenres genres={GENRES} onSelect={setGenre} />
             {TRENDING && (
               <ExploreShelf label={TRENDING.label} books={TRENDING.books} onSelect={handleOpen} />
             )}
             <ExploreAuthors authors={AUTHORS} onSelect={setQuery} />
+            {/* Les genres en dernier, en grille : on finit l'écran en flânant (Lea, 2026-12-02) */}
+            <ExploreGenres genres={GENRES} onSelect={setGenre} />
           </ScrollView>
         )}
       </View>
