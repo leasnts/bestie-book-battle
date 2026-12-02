@@ -16,56 +16,49 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * Les auteur·ices du moment, par notoriété (2026-12-02). Sans photo, c'est OK
+ * Les auteur·ices du moment, une sur deux de langue française (on est en
+ * France, Lea 2026-12-02), par notoriété. Sans photo, c'est OK
  * (initiales), mais le début de la rangée doit montrer des visages (Lea) :
  * les LEAD premier·es avec photo passent devant, les initiales sont intercalées ensuite.
  * `wikidata` force l'entité si la recherche se trompe.
  */
 const AUTHORS = [
   { name: 'Colleen Hoover' },
-  { name: 'Rebecca Yarros' },
-  { name: 'Sarah J. Maas' },
-  { name: 'Freida McFadden' },
-  { name: 'Mélissa Da Costa' },
   { name: 'Joël Dicker' },
+  { name: 'Rebecca Yarros' },
   { name: 'Valérie Perrin' },
-  { name: 'Taylor Jenkins Reid' },
-  { name: 'Emily Henry' },
-  { name: 'Ali Hazelwood' },
-  { name: 'Madeline Miller' },
-  { name: 'Holly Black' },
-  { name: 'Sally Rooney' },
+  { name: 'Sarah J. Maas' },
+  { name: 'Mélissa Da Costa' },
+  { name: 'Freida McFadden' },
   { name: 'Guillaume Musso' },
+  { name: 'Ali Hazelwood' },
   { name: 'Virginie Grimaldi' },
+  { name: 'Madeline Miller' },
   { name: 'Michel Bussi' },
-  { name: 'Stephen King' },
-  { name: 'Haruki Murakami' },
-  { name: 'Leigh Bardugo' },
-  { name: 'Suzanne Collins' },
-  { name: 'Cassandra Clare' },
-  { name: 'Alice Oseman' },
-  { name: 'R. F. Kuang' },
-  { name: 'Brandon Sanderson' },
-  { name: 'Delphine de Vigan' },
-  { name: 'Leïla Slimani' },
-  { name: 'Gaël Faye' },
-  { name: 'Victoria Mas' },
+  { name: 'Holly Black' },
   { name: 'Amélie Nothomb' },
+  { name: 'Sally Rooney' },
+  { name: 'Delphine de Vigan' },
+  { name: 'Stephen King' },
+  { name: 'Leïla Slimani' },
+  { name: 'Emily Henry' },
+  { name: 'Gaël Faye' },
+  { name: 'Taylor Jenkins Reid' },
   { name: 'Franck Thilliez' },
+  { name: 'Haruki Murakami' },
+  { name: 'Philippe Jaenada' },
+  { name: 'Leigh Bardugo' },
   { name: 'Olivier Norek' },
-  { name: 'Kristin Hannah' },
-  { name: 'Jennifer L. Armentrout' },
-  { name: 'Casey McQuiston' },
-  { name: 'Rick Riordan' },
-  { name: 'Annie Ernaux' },
-  { name: 'Morgane Moncomble' },
-  { name: 'Tahereh Mafi' },
-  { name: 'Ana Huang' },
-  { name: 'Lucy Score' },
+  { name: 'Suzanne Collins' },
+  { name: 'Maxime Chattam' },
+  { name: 'Alice Oseman' },
+  { name: 'Sarah Rivens' },
+  { name: 'R. F. Kuang' },
+  { name: 'Victoria Mas' },
 ];
 
 /** Une vingtaine à l'écran */
-const SHOWN = 24;
+const SHOWN = 26;
 /** Les visages en tête de rangée */
 const LEAD = 8;
 
@@ -83,6 +76,7 @@ async function findEntity(name) {
   const search = await json(
     `https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=fr&uselang=fr&limit=5&search=${encodeURIComponent(name)}`,
   );
+  if (!search.search) throw new Error(`Wikidata : ${JSON.stringify(search.error ?? search).slice(0, 200)}`);
   const writer = search.search.find((hit) => /écri|auteur|autri|roman|novel|writer|author/i.test(hit.description ?? ''));
   return (writer ?? search.search[0])?.id ?? null;
 }

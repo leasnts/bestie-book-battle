@@ -210,6 +210,15 @@
       "label": "Nouveautés",
       "books": [
         {
+          "id": "apple:6769685932",
+          "title": "L’Inconnue du quai de Javel",
+          "author": "Philippe Jaenada",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/68/0a/7f/680a7f44-82f0-de43-f84b-c417565a9869/9782080490902.jpg/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2026"
+        },
+        {
           "id": "/works/OL44800712W",
           "title": "Chère Debbie",
           "author": "Freida McFadden",
@@ -219,56 +228,11 @@
           "publishedDate": "2026"
         },
         {
-          "id": "apple:6813071997",
-          "title": "Le Fondateur",
-          "author": "Giuliano da Empoli",
+          "id": "apple:6771580174",
+          "title": "L’Adolescence du perroquet",
+          "author": "Amélie Nothomb",
           "pageCount": null,
-          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/92/e3/f0/92e3f015-4529-dfb3-0de6-0ad594306574/9782073170682.jpg/600x600bb.jpg",
-          "publisher": null,
-          "publishedDate": "2026"
-        },
-        {
-          "id": "apple:6813054003",
-          "title": "Mariposa",
-          "author": "Azra Reed",
-          "pageCount": null,
-          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/90/8f/bd/908fbd06-cc94-06e1-527f-8380098a12e5/9791042910846-001-x.jpeg/600x600bb.jpg",
-          "publisher": null,
-          "publishedDate": "2026"
-        },
-        {
-          "id": "apple:6810214516",
-          "title": "La Vie est une grande aventure",
-          "author": "Laurent Gounelle",
-          "pageCount": null,
-          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/c7/df/12/c7df12e4-71a9-4759-c4d1-dacadd70946e/9782863748411-001-x.jpeg/600x600bb.jpg",
-          "publisher": null,
-          "publishedDate": "2026"
-        },
-        {
-          "id": "apple:6803836041",
-          "title": "La Boulangerie du pain d’épices",
-          "author": "Laurie Gilmore",
-          "pageCount": null,
-          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication211/v4/82/80/c8/8280c830-fc88-957b-07c3-a5a2d631b92c/dj.eakcrhma.jpeg/600x600bb.jpg",
-          "publisher": null,
-          "publishedDate": "2026"
-        },
-        {
-          "id": "apple:6804833197",
-          "title": "Les Évadées",
-          "author": "Marc Levy",
-          "pageCount": null,
-          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/6c/bc/15/6cbc15c4-aeae-acae-85ee-a841ed43322f/9782361324964.jpg/600x600bb.jpg",
-          "publisher": null,
-          "publishedDate": "2026"
-        },
-        {
-          "id": "apple:6805552954",
-          "title": "L’Éléphant",
-          "author": "Patrick Modiano",
-          "pageCount": null,
-          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/71/cd/02/71cd020d-652f-6070-0c39-003a96152862/9782073036827.jpg/600x600bb.jpg",
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/68/15/17/6815177d-c1a7-89e5-1059-52c511caf85e/9782226514929.jpg/600x600bb.jpg",
           "publisher": null,
           "publishedDate": "2026"
         },
@@ -282,6 +246,15 @@
           "publishedDate": "2025"
         },
         {
+          "id": "/works/OL45954321W",
+          "title": "Lakestone",
+          "author": "Sarah Rivens",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication126/v4/e4/6e/0c/e46e0ccd-c3ea-6245-b5be-a23ab26ab1c7/9782017207801-001-x.jpeg/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2024"
+        },
+        {
           "id": "/works/OL42397860W",
           "title": "Katabasis",
           "author": "R. F. Kuang",
@@ -289,6 +262,51 @@
           "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication211/v4/42/64/36/426436ba-e638-5c43-68cc-a898c0ce6bb1/9782378769192.jpg/600x600bb.jpg",
           "publisher": null,
           "publishedDate": "2025"
+        },
+        {
+          "id": "apple:6758699641",
+          "title": "Nous qui avons connu Solange",
+          "author": "Marie Vareille",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication211/v4/84/72/a1/8472a14e-c557-a0fe-9744-0e7a283e7999/9782080476616.png/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2026"
+        },
+        {
+          "id": "/works/OL42434087W",
+          "title": "Onyx Storm",
+          "author": "Rebecca Yarros",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/a9/3a/e4/a93ae4b1-757b-2dc6-67ea-f9c12a4ec174/9782755673104-001-x.jpeg/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2025"
+        },
+        {
+          "id": "/works/OL46152365W",
+          "title": "Morsures",
+          "author": "Maxime Chattam",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication211/v4/4f/12/ed/4f12ed6f-3085-5e77-e704-899d5125fcbb/9782226517692.jpg/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2026"
+        },
+        {
+          "id": "apple:6803836041",
+          "title": "La Boulangerie du pain d’épices",
+          "author": "Laurie Gilmore",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication211/v4/82/80/c8/8280c830-fc88-957b-07c3-a5a2d631b92c/dj.eakcrhma.jpeg/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2026"
+        },
+        {
+          "id": "apple:6813054003",
+          "title": "Mariposa",
+          "author": "Azra Reed",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/90/8f/bd/908fbd06-cc94-06e1-527f-8380098a12e5/9791042910846-001-x.jpeg/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2026"
         },
         {
           "id": "/works/OL42543873W",
@@ -300,6 +318,15 @@
           "publishedDate": "2025"
         },
         {
+          "id": "apple:6780919828",
+          "title": "Championne",
+          "author": "Nina Bouraoui",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication211/v4/59/25/8d/59258d04-2c43-6e5c-2178-ad47dbc7cd96/9782709676595-001-x.jpeg/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2026"
+        },
+        {
           "id": "/works/OL42950605W",
           "title": "La Très Catastrophique Visite du zoo",
           "author": "Joël Dicker",
@@ -309,13 +336,49 @@
           "publishedDate": "2025"
         },
         {
-          "id": "/works/OL42434087W",
-          "title": "Onyx Storm",
-          "author": "Rebecca Yarros",
+          "id": "apple:6813071997",
+          "title": "Le Fondateur",
+          "author": "Giuliano da Empoli",
           "pageCount": null,
-          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication211/v4/cf/4f/33/cf4f3346-2416-4611-8313-bcc420ed505e/9780349437088.jpg/600x600bb.jpg",
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/92/e3/f0/92e3f015-4529-dfb3-0de6-0ad594306574/9782073170682.jpg/600x600bb.jpg",
           "publisher": null,
-          "publishedDate": "2025"
+          "publishedDate": "2026"
+        },
+        {
+          "id": "apple:6784287661",
+          "title": "Le Palais",
+          "author": "François-Henri Désérable",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/ce/5e/dc/ce5edcf7-8db1-1914-7ada-27b6abc7cb2b/9782073159243.jpg/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2026"
+        },
+        {
+          "id": "apple:6804833197",
+          "title": "Les Évadées",
+          "author": "Marc Levy",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/6c/bc/15/6cbc15c4-aeae-acae-85ee-a841ed43322f/9782361324964.jpg/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2026"
+        },
+        {
+          "id": "apple:6810214516",
+          "title": "La Vie est une grande aventure",
+          "author": "Laurent Gounelle",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/c7/df/12/c7df12e4-71a9-4759-c4d1-dacadd70946e/9782863748411-001-x.jpeg/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2026"
+        },
+        {
+          "id": "apple:6805552954",
+          "title": "L’Éléphant",
+          "author": "Patrick Modiano",
+          "pageCount": null,
+          "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/71/cd/02/71cd020d-652f-6070-0c39-003a96152862/9782073036827.jpg/600x600bb.jpg",
+          "publisher": null,
+          "publishedDate": "2026"
         }
       ]
     },
