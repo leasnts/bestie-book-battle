@@ -315,7 +315,6 @@ export default function NoteComposer({
                 onChangeText={(text) => setPageText(text.replace(/[^0-9]/g, '').slice(0, 5))}
                 onEndEditing={() => setPageText(String(chosenPage))}
                 keyboardType="number-pad"
-                selectTextOnFocus
                 maxLength={5}
                 accessibilityLabel="Page de la note"
               />
