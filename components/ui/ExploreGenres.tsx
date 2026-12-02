@@ -46,6 +46,8 @@ const COVER_STEP = 18;
 const COVERS = 3;
 /** L'éventail : la première penche à gauche, la dernière à droite */
 const COVER_TILT = [-8, 0, 8];
+/** Elles sortent par le bas de la carte, coupées au tiers (Lea, 2026-12-02) */
+const COVER_BLEED = Math.round(COVER_H / 3);
 
 const WASH = require('../../assets/images/watercolor/genres-wash.jpg');
 /** La bande d'aquarelle couvre 14 cartes ; au-delà, on repart du début */
@@ -190,11 +192,11 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors.white,
   },
-  // En bas à gauche, un peu de travers, comme posées sur la table
+  // En bas à gauche, un peu de travers, coupées par le bas de la carte
   covers: {
     position: 'absolute',
     left: spacing.md,
-    bottom: spacing.md,
+    bottom: -COVER_BLEED,
     width: COVER_STEP * (COVERS - 1) + COVER_W,
     height: COVER_H,
   },
