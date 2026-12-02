@@ -36,13 +36,13 @@ import PressableScale from './PressableScale';
 const SIDE = spacing.lg;
 const GAP = spacing.sm;
 /** Deux cartes par ligne ; assez haute pour le nom en haut et les couvertures en bas */
-const TILE_H = 112;
+const TILE_H = 100;
 const RADIUS = borderRadius.md;
 const ILLUSTRATION = 96;
 /** Les couvertures d'inspiration : petites, pour ne pas voler la vedette au nom */
-const COVER_W = 36;
+const COVER_W = 42;
 const COVER_H = Math.round(COVER_W * 1.4);
-const COVER_STEP = 22;
+const COVER_STEP = 26;
 const COVERS = 3;
 /** L'éventail : la première penche à gauche, la dernière à droite */
 const COVER_TILT = [-8, 0, 8];

@@ -20,10 +20,10 @@ import numpy as np
 from PIL import Image
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "images" / "watercolor" / "genres-wash.jpg"
-# 14 cartes de la grille à deux colonnes (~176 × 112 pt) + 13 écarts de 12 pt, en @2x
+# 14 cartes de la grille à deux colonnes (~176 × 100 pt) + 13 écarts de 12 pt, en @2x
 # (l'aquarelle est floue : pas besoin de @3x). Les cartes d'une même ligne se suivent
 # dans la bande : la paire se lit comme une seule aquarelle découpée.
-CARDS, CARD_W, GAP, CARD_H = 14, 176, 12, 112
+CARDS, CARD_W, GAP, CARD_H = 14, 176, 12, 100
 SCALE = 2
 W, H = (CARDS * CARD_W + (CARDS - 1) * GAP) * SCALE, CARD_H * SCALE
 SEED = 7
