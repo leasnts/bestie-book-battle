@@ -28,7 +28,7 @@ import type { Challenge } from '../../types/supabase';
 import { colors, fonts, spacing } from '../../utils/constants';
 import { type TrackCap } from '../../utils/track';
 import { AccentUnit } from './AccentWord';
-import BookCover, { COVER_RATIO, isChallengeDone } from './BookCover';
+import BookCover, { COVER_RATIO } from './BookCover';
 import GlassSection from './GlassSection';
 import GoalTrack from './GoalTrack';
 
@@ -80,7 +80,7 @@ export default function BookSection({
             textsHeight > 0 && { width: textsHeight * COVER_RATIO, height: textsHeight },
           ]}
         >
-          <BookCover coverUrl={coverUrl} done={isChallengeDone(challenge)} />
+          <BookCover coverUrl={coverUrl} />
         </View>
 
         <View style={styles.texts} onLayout={(e) => setTextsHeight(e.nativeEvent.layout.height)}>
