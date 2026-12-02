@@ -1,0 +1,288 @@
+/**
+ * Le récap de fin de livre (#258), façon story : des diapos qui défilent seules
+ * (toucher à droite = suivante, à gauche = précédente), la note et l'avis, puis
+ * les affiches à partager. La croix ferme à tout moment.
+ *
+ * Ouvert avec `?id=<challenge>` : à la dernière page enregistrée, ou depuis le
+ * raccourci de test du profil (build de dev).
+ *
+ * Les diapos sans matière sont sautées : pas d'historique (livre marqué « Lu »
+ * d'un coup) → ni jours, ni gros jour, ni profil ; pas de note au carnet → pas
+ * de carnet ; tout le groupe a fini → pas de groupe.
+ */
+
+import { LinearGradient } from 'expo-linear-gradient';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { X } from 'lucide-react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming, Easing, cancelAnimation, runOnJS } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import GlassButton from '../components/ui/GlassButton';
+import { CoverImage } from '../components/ui/BookCover';
+import { RED_CARD } from '../components/wrapped/ProfileCard';
+import { BG, CREAM, CREAM_FILL, INK } from '../components/wrapped/parts';
+import {
+  BigDaySlide,
+  DaysSlide,
+  FinSlide,
+  GroupSlide,
+  NotesSlide,
+  ProfileSlide,
+  RateSlide,
+} from '../components/wrapped/Slides';
+import WrappedShare from '../components/wrapped/WrappedShare';
+import { useBookWrapped, type BookWrapped } from '../hooks/useBookWrapped';
+import { saveMyRating } from '../services/supabase/ratings';
+import { useAuthStore } from '../stores/authStore';
+import { fonts } from '../utils/constants';
+import { feel } from '../utils/feel';
+import { oops } from '../utils/notice';
+
+type SlideId = 'fin' | 'jours' | 'jour' | 'carnet' | 'groupe' | 'profil' | 'note' | 'partage';
+
+interface Slide {
+  id: SlideId;
+  bg: readonly [string, string];
+  dark: boolean;
+  /** Durée avant la suivante ; absente = on attend un geste (noter, partager) */
+  dur?: number;
+}
+
+function slidesOf(data: BookWrapped): Slide[] {
+  const list: Slide[] = [{ id: 'fin', bg: BG.chocolate, dark: true, dur: 3800 }];
+  if (data.stats) {
+    list.push({ id: 'jours', bg: BG.paper, dark: false, dur: 4800 });
+    list.push({ id: 'jour', bg: BG.red, dark: true, dur: 6000 });
+  }
+  if (data.notes.count > 0) list.push({ id: 'carnet', bg: BG.paper, dark: false, dur: 5500 });
+  if (data.mates.length > 0) list.push({ id: 'groupe', bg: BG.chocolate, dark: true, dur: 4800 });
+  if (data.stats) {
+    const red = RED_CARD.includes(data.stats.profile.key);
+    list.push({ id: 'profil', bg: red ? BG.chocolate : BG.red, dark: true, dur: 6500 });
+  }
+  list.push({ id: 'note', bg: BG.paper, dark: false });
+  list.push({ id: 'partage', bg: BG.chocolate, dark: true });
+  return list;
+}
+
+/** La barre de progression d'une diapo : pleine, vide, ou qui se remplit */
+function Bar({ state, progress, dark }: { state: 'done' | 'todo' | 'now'; progress: { value: number }; dark: boolean }) {
+  const fill = useAnimatedStyle(() => ({
+    width: `${(state === 'done' ? 1 : state === 'todo' ? 0 : progress.value) * 100}%`,
+  }));
+  return (
+    <View style={[styles.bar, { backgroundColor: dark ? 'rgba(255,240,230,0.28)' : 'rgba(72,43,36,0.16)' }]}>
+      <Animated.View style={[styles.barFill, fill]}>
+        <LinearGradient colors={dark ? CREAM_FILL : ['#633D32', '#482B24']} style={StyleSheet.absoluteFill} />
+      </Animated.View>
+    </View>
+  );
+}
+
+export default function WrappedScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const userId = useAuthStore((state) => state.user?.id);
+  const { data, failed } = useBookWrapped(id);
+  const slides = useMemo(() => (data ? slidesOf(data) : []), [data]);
+  const [index, setIndex] = useState(0);
+  const progress = useSharedValue(0);
+
+  const [rating, setRating] = useState(0);
+  const [review, setReview] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  // Ma note déjà donnée revient dans les étoiles
+  useEffect(() => {
+    if (!data?.rating) return;
+    setRating(data.rating.rating ?? 0);
+    setReview(data.rating.review ?? '');
+  }, [data?.rating]);
+
+  useEffect(() => {
+    if (data) feel('fini');
+  }, [data]);
+
+  const slide = slides[index];
+  const go = useCallback(
+    (to: number) => setIndex(Math.max(0, Math.min(slides.length - 1, to))),
+    [slides.length],
+  );
+
+  // La diapo avance seule à la fin de sa barre
+  useEffect(() => {
+    if (!slide) return;
+    cancelAnimation(progress);
+    progress.value = 0;
+    if (!slide.dur) {
+      progress.value = 1;
+      return;
+    }
+    progress.value = withTiming(1, { duration: slide.dur, easing: Easing.linear }, (done) => {
+      if (done) runOnJS(go)(index + 1);
+    });
+  }, [index, slide, go, progress]);
+
+  const close = () => {
+    feel('fermer');
+    router.back();
+  };
+
+  const save = async () => {
+    if (!id || !userId) return;
+    setSaving(true);
+    try {
+      await saveMyRating(id, userId, { rating: rating > 0 ? rating : null, review });
+      feel('valider');
+      go(index + 1);
+    } catch (error) {
+      oops('Ta note ne s’est pas enregistrée', error, { retry: save });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!data || !slide) {
+    return (
+      <View style={styles.screen}>
+        <LinearGradient colors={BG.chocolate} style={StyleSheet.absoluteFill} />
+        {failed && (
+          <View style={[styles.header, { top: insets.top + 24 }]}>
+            <Text style={styles.failed}>Le récap n’a pas pu se charger</Text>
+            <GlassButton icon={X} onPress={close} accessibilityLabel="Fermer" />
+          </View>
+        )}
+      </View>
+    );
+  }
+
+  const fg = slide.dark ? CREAM : INK;
+  const tappable = !!slide.dur;
+
+  return (
+    <View style={styles.screen}>
+      <Animated.View key={`bg-${slide.id}`} entering={FadeIn.duration(350)} style={StyleSheet.absoluteFill}>
+        <LinearGradient colors={slide.bg} style={StyleSheet.absoluteFill} />
+      </Animated.View>
+
+      {/* Toucher à gauche : la précédente ; ailleurs : la suivante */}
+      {tappable && (
+        <View style={StyleSheet.absoluteFill}>
+          <Pressable style={styles.tapLeft} onPress={() => go(index - 1)} accessibilityLabel="Diapo précédente" />
+          <Pressable style={styles.tapRight} onPress={() => go(index + 1)} accessibilityLabel="Diapo suivante" />
+        </View>
+      )}
+
+      <View key={slide.id} style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        <View style={[StyleSheet.absoluteFill, { top: insets.top - 47 }]} pointerEvents={tappable ? 'none' : 'box-none'}>
+          {slide.id === 'fin' && <FinSlide data={data} />}
+          {slide.id === 'jours' && <DaysSlide data={data} />}
+          {slide.id === 'jour' && <BigDaySlide data={data} />}
+          {slide.id === 'carnet' && <NotesSlide data={data} />}
+          {slide.id === 'groupe' && <GroupSlide data={data} />}
+          {slide.id === 'profil' && <ProfileSlide data={data} />}
+          {slide.id === 'note' && (
+            <RateSlide
+              rating={rating}
+              review={review}
+              onRating={setRating}
+              onReview={setReview}
+              onLater={() => go(index + 1)}
+              onSave={save}
+              saving={saving}
+            />
+          )}
+          {slide.id === 'partage' && <WrappedShare data={data} rating={rating} />}
+        </View>
+      </View>
+
+      {/* Les barres, le livre, la croix */}
+      <View style={[styles.bars, { top: insets.top + 6 }]} pointerEvents="none">
+        {slides.map((s, i) => (
+          <Bar key={s.id} state={i < index ? 'done' : i > index ? 'todo' : 'now'} progress={progress} dark={slide.dark} />
+        ))}
+      </View>
+      <View style={[styles.header, { top: insets.top + 20 }]} pointerEvents="box-none">
+        <View style={styles.book}>
+          {data.cover && <CoverImage uri={data.cover} style={styles.bookCover} />}
+          <Text style={[styles.bookTitle, { color: fg }]} numberOfLines={1}>
+            {data.book.book_title}
+          </Text>
+        </View>
+        <GlassButton icon={X} onPress={close} accessibilityLabel="Fermer le récap" />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: '#2e1b16',
+  },
+  tapLeft: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: '30%',
+  },
+  tapRight: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: '70%',
+  },
+  bars: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    flexDirection: 'row',
+    gap: 4,
+  },
+  bar: {
+    flex: 1,
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  header: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  book: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
+  },
+  bookCover: {
+    width: 20,
+    height: 30,
+    borderRadius: 3,
+  },
+  bookTitle: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 13,
+    opacity: 0.85,
+    flexShrink: 1,
+  },
+  failed: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 15,
+    color: CREAM,
+  },
+});

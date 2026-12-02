@@ -371,7 +371,13 @@ export default function HomeScreen() {
       const meAfter = useProgressStore
         .getState()
         .participants.find((p) => p.progress.user_id === user.id);
-      feel(saveMoment(meBefore, meAfter, previousPage));
+      const moment = saveMoment(meBefore, meAfter, previousPage);
+      feel(moment);
+      // La dernière page vient de tomber : le récap de fin de livre (#258)
+      if (moment === 'fini') {
+        const finishedId = activeChallenge.id;
+        setTimeout(() => router.push({ pathname: '/wrapped', params: { id: finishedId } }), 900);
+      }
 
       // Ma progression a bougé : le serveur ouvre les notes que je viens de
       // dépasser. Elles arrivent en post-it pendant que la feuille tombe.

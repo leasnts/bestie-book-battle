@@ -359,6 +359,12 @@ function RootLayoutNav() {
       <Stack.Screen name="club-code" options={sheetScreenOptions()} />
       <Stack.Screen name="club-join/[code]" options={sheetScreenOptions()} />
 
+      {/* Le récap de fin de livre (#258) : une story plein écran, fermée par la croix */}
+      <Stack.Screen
+        name="wrapped"
+        options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
+      />
+
       {/* Bibliothèque : toutes mes lectures, sur des étagères, à la hauteur des étagères */}
       <Stack.Screen name="library" options={sheetScreenOptions()} />
 
