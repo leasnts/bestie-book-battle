@@ -6,6 +6,10 @@
  *   téléphone, on se reconnecte, elles sont là. Le téléphone en garde une copie
  *   (AsyncStorage) pour les afficher tout de suite, sans loader ; le compte la
  *   remplace dès qu'il répond.
+ * - `monthlyShelves` : « Nouveautés » et « Populaire sur les réseaux », mises à
+ *   jour chaque mois sans republier l'app (table `explore_shelves`,
+ *   scripts/add-explore-shelves.sql). Copie gardée sur le téléphone : l'onglet
+ *   s'affiche tout de suite, la liste intégrée sert tant qu'il n'y en a pas.
  * - `selectedBook` : le livre dont la fiche est ouverte (route /explore-book).
  *   Passé par le store plutôt que par l'URL : une URL de couverture est longue
  *   (cf. onboardingStore).
@@ -21,6 +25,13 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { supabase } from '../supabaseConfig';
 import type { BookSearchResult } from '../types/bookSearch';
 
+/** Une étagère du mois (table explore_shelves) */
+export interface MonthlyShelf {
+  label: string;
+  books: BookSearchResult[];
+}
+export type MonthlyShelfKey = 'new' | 'booktok';
+
 interface ExploreStore {
   favorites: BookSearchResult[];
   /**
@@ -32,6 +43,9 @@ interface ExploreStore {
 
   /** Charge mes envies depuis le compte (et y monte celles d'avant la synchro) */
   loadWishes: (userId: string) => Promise<void>;
+  monthlyShelves: Partial<Record<MonthlyShelfKey, MonthlyShelf>>;
+  /** Va chercher les étagères du mois ; en cas d'échec, on garde ce qu'on a */
+  loadMonthlyShelves: () => Promise<void>;
   toggleFavorite: (book: BookSearchResult) => void;
   openBook: (book: BookSearchResult) => void;
   /** Déconnexion : la copie du téléphone part avec le compte */
@@ -46,6 +60,19 @@ export const useExploreStore = create<ExploreStore>()(
       favorites: [],
       ownerId: null,
       selectedBook: null,
+      monthlyShelves: {},
+
+      loadMonthlyShelves: async () => {
+        const { data, error } = await supabase.from('explore_shelves').select('key, label, books');
+        if (error || !data?.length) return;
+        const shelves: Partial<Record<MonthlyShelfKey, MonthlyShelf>> = {};
+        for (const row of data) {
+          if (Array.isArray(row.books) && row.books.length) {
+            shelves[row.key as MonthlyShelfKey] = { label: row.label, books: row.books as BookSearchResult[] };
+          }
+        }
+        set({ monthlyShelves: shelves });
+      },
 
       loadWishes: async (userId) => {
         // La copie du téléphone d'abord : sans elle, les envies d'avant la synchro passeraient à la trappe
@@ -119,8 +146,12 @@ export const useExploreStore = create<ExploreStore>()(
     {
       name: 'bbb-explore',
       storage: createJSONStorage(() => AsyncStorage),
-      // Seules les envies (et à qui elles sont) survivent à un redémarrage
-      partialize: (state) => ({ favorites: state.favorites, ownerId: state.ownerId }),
+      // Les envies (et à qui elles sont) et les étagères du mois survivent à un redémarrage
+      partialize: (state) => ({
+        favorites: state.favorites,
+        ownerId: state.ownerId,
+        monthlyShelves: state.monthlyShelves,
+      }),
     },
   ),
 );

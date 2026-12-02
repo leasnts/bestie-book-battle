@@ -1,0 +1,197 @@
+{
+  "month": "2026-12",
+  "shelves": [
+    {
+      "key": "new",
+      "label": "Nouveautés",
+      "books": [
+        {
+          "title": "L’Inconnue du quai de Javel",
+          "author": "Philippe Jaenada",
+          "search": "L'Inconnue du quai de Javel"
+        },
+        {
+          "title": "Chère Debbie",
+          "author": "Freida McFadden",
+          "search": "Dear Debbie"
+        },
+        {
+          "title": "L’Adolescence du perroquet",
+          "author": "Amélie Nothomb",
+          "search": "L'Adolescence du perroquet"
+        },
+        {
+          "title": "Lever de soleil sur la moisson",
+          "author": "Suzanne Collins",
+          "search": "Sunrise on the Reaping"
+        },
+        {
+          "title": "Lakestone",
+          "author": "Sarah Rivens"
+        },
+        {
+          "title": "Katabasis",
+          "author": "R. F. Kuang"
+        },
+        {
+          "title": "Nous qui avons connu Solange",
+          "author": "Marie Vareille"
+        },
+        {
+          "title": "Onyx Storm",
+          "author": "Rebecca Yarros"
+        },
+        {
+          "title": "Morsures",
+          "author": "Maxime Chattam"
+        },
+        {
+          "title": "La Boulangerie du pain d’épices",
+          "author": "Laurie Gilmore",
+          "search": "La Boulangerie du pain d'épices"
+        },
+        {
+          "title": "Mariposa",
+          "author": "Azra Reed"
+        },
+        {
+          "title": "Alchemised",
+          "author": "SenLinYu"
+        },
+        {
+          "title": "Championne",
+          "author": "Nina Bouraoui"
+        },
+        {
+          "title": "La Très Catastrophique Visite du zoo",
+          "author": "Joël Dicker"
+        },
+        {
+          "title": "Le Fondateur",
+          "author": "Giuliano da Empoli"
+        },
+        {
+          "title": "Le Palais",
+          "author": "François-Henri Désérable"
+        },
+        {
+          "title": "Les Évadées",
+          "author": "Marc Levy"
+        },
+        {
+          "title": "La Vie est une grande aventure",
+          "author": "Laurent Gounelle"
+        },
+        {
+          "title": "L’Éléphant",
+          "author": "Patrick Modiano",
+          "search": "L'Éléphant"
+        }
+      ]
+    },
+    {
+      "key": "booktok",
+      "label": "Populaire sur les réseaux",
+      "books": [
+        {
+          "title": "Fourth Wing",
+          "author": "Rebecca Yarros"
+        },
+        {
+          "title": "La Femme de ménage",
+          "author": "Freida McFadden",
+          "search": "The Housemaid"
+        },
+        {
+          "title": "Tout le bleu du ciel",
+          "author": "Mélissa Da Costa"
+        },
+        {
+          "title": "Jamais plus",
+          "author": "Colleen Hoover",
+          "search": "It Ends with Us"
+        },
+        {
+          "title": "Les Sept Maris d’Evelyn Hugo",
+          "author": "Taylor Jenkins Reid",
+          "search": "The Seven Husbands of Evelyn Hugo"
+        },
+        {
+          "title": "Le Prince cruel",
+          "author": "Holly Black",
+          "search": "The Cruel Prince"
+        },
+        {
+          "title": "Babel",
+          "author": "R. F. Kuang"
+        },
+        {
+          "title": "Heartstopper",
+          "author": "Alice Oseman"
+        },
+        {
+          "title": "Verity",
+          "author": "Colleen Hoover"
+        },
+        {
+          "title": "Love Hypothesis",
+          "author": "Ali Hazelwood",
+          "search": "The Love Hypothesis"
+        },
+        {
+          "title": "Un palais d’épines et de roses",
+          "author": "Sarah J. Maas",
+          "search": "A Court of Thorns and Roses"
+        },
+        {
+          "title": "Le Chant d’Achille",
+          "author": "Madeline Miller",
+          "search": "The Song of Achilles"
+        },
+        {
+          "title": "Twisted Love",
+          "author": "Ana Huang"
+        },
+        {
+          "title": "Les Douleurs fantômes",
+          "author": "Mélissa Da Costa"
+        },
+        {
+          "title": "Captive",
+          "author": "Sarah Rivens"
+        },
+        {
+          "title": "Book Lovers",
+          "author": "Emily Henry"
+        },
+        {
+          "title": "Icebreaker",
+          "author": "Hannah Grace"
+        },
+        {
+          "title": "La Vie invisible d’Addie LaRue",
+          "author": "V. E. Schwab",
+          "search": "The Invisible Life of Addie LaRue"
+        },
+        {
+          "title": "Iron Flame",
+          "author": "Rebecca Yarros"
+        },
+        {
+          "title": "La Bibliothèque de minuit",
+          "author": "Matt Haig",
+          "search": "The Midnight Library"
+        },
+        {
+          "title": "Powerless",
+          "author": "Lauren Roberts"
+        },
+        {
+          "title": "Dans son silence",
+          "author": "Alex Michaelides",
+          "search": "The Silent Patient"
+        }
+      ]
+    }
+  ]
+}

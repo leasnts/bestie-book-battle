@@ -23,6 +23,10 @@
  *   résultats au fil de la frappe (Apple Books, repli Open Library ; les
  *   livres des étagères qui correspondent d'abord, sans attendre le réseau).
  * - **Nouveautés** : en premier, parus ces derniers mois et déjà bien lus.
+ *   Avec **Populaire sur les réseaux**, renouvelée le 1er du mois sans
+ *   republier l'app (Lea, 2026-12-02) : tâche Claude planifiée →
+ *   constants/exploreMonthly.json → GitHub Action → table explore_shelves
+ *   (scripts/publish-explore-shelves.mjs). La liste intégrée sert de repli.
  * - **Populaire sur les réseaux** : les livres qui tournent en ce moment
  *   (TikTok, Instagram…), sans nommer un réseau en particulier.
  * - **Auteur·ices** : une vingtaine de connu·es du moment, des visages en tête
@@ -51,7 +55,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ChevronLeftIcon, CircleXIcon, SearchIcon } from 'lucide-react-native';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PageTransition from '../../components/PageTransition';
@@ -70,10 +74,12 @@ import { borderRadius, colors, fontSize, fonts, shadows, spacing } from '../../u
 
 
 const SHELVES = catalog.shelves as ExploreGenre[];
-/** L'étagère des tendances sur les réseaux, hors grille des genres */
-const TRENDING = SHELVES.find((shelf) => shelf.key === 'booktok');
-/** Les livres parus ces derniers mois et déjà bien lus */
-const NEW_RELEASES = SHELVES.find((shelf) => shelf.key === 'new');
+/**
+ * Les tendances sur les réseaux et les nouveautés, hors grille des genres : la
+ * liste intégrée ne sert que tant que celle du mois (Supabase) n'est pas arrivée
+ */
+const BUNDLED_TRENDING = SHELVES.find((shelf) => shelf.key === 'booktok');
+const BUNDLED_NEW_RELEASES = SHELVES.find((shelf) => shelf.key === 'new');
 /** L'ordre des genres : on varie dès le début, pour parler à tout le monde */
 const GENRE_ORDER = [
   'contemporary',
@@ -103,7 +109,16 @@ export default function ExploreScreen() {
   const router = useRouter();
   const { query, setQuery, results, isSearching, error, clearResults } = useBookSearch();
   const openBook = useExploreStore((state) => state.openBook);
+  const monthlyShelves = useExploreStore((state) => state.monthlyShelves);
+  const loadMonthlyShelves = useExploreStore((state) => state.loadMonthlyShelves);
   const [genre, setGenre] = useState<ExploreGenre | null>(null);
+
+  // Les étagères du mois : la copie du téléphone s'affiche, la nouvelle la remplace en silence
+  useEffect(() => {
+    loadMonthlyShelves();
+  }, [loadMonthlyShelves]);
+  const newReleases = monthlyShelves.new ?? BUNDLED_NEW_RELEASES;
+  const trending = monthlyShelves.booktok ?? BUNDLED_TRENDING;
 
   const handleOpen = useCallback(
     (book: BookSearchResult) => {
@@ -198,11 +213,11 @@ export default function ExploreScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={[styles.shelves, { paddingBottom: bottomSpace }]}
           >
-            {NEW_RELEASES && (
-              <ExploreShelf label={NEW_RELEASES.label} books={NEW_RELEASES.books} onSelect={handleOpen} />
+            {newReleases && (
+              <ExploreShelf label={newReleases.label} books={newReleases.books} onSelect={handleOpen} />
             )}
-            {TRENDING && (
-              <ExploreShelf label={TRENDING.label} books={TRENDING.books} onSelect={handleOpen} />
+            {trending && (
+              <ExploreShelf label={trending.label} books={trending.books} onSelect={handleOpen} />
             )}
             <ExploreAuthors authors={AUTHORS} onSelect={setQuery} />
             {/* Les genres en dernier, en grille : on finit l'écran en flânant (Lea, 2026-12-02) */}
