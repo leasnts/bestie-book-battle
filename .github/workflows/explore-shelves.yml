@@ -1,0 +1,24 @@
+# Étagères du mois d'Explorer : quand constants/exploreMonthly.json change sur
+# main (la tâche Claude planifiée le met à jour le 1er du mois), on complète
+# les livres et on les publie dans Supabase (table explore_shelves).
+# L'app les affiche sans être republiée.
+name: Étagères du mois
+
+on:
+  push:
+    branches: [main]
+    paths: [constants/exploreMonthly.json]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/publish-explore-shelves.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
