@@ -262,6 +262,19 @@ function formatNumber(value: number): string {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
 }
 
+/**
+ * Dès 1 000, on parle en k pour que le chiffre tienne court :
+ * 9003 → « 9k », 1540 → « 1,5k », 12 480 → « 12k », 1 250 000 → « 1,2M ».
+ * Arrondi vers le bas : on n'annonce jamais plus que ce qui a été lu.
+ */
+function formatCompact(value: number): string {
+  if (value < 1000) return formatNumber(value);
+  const [div, suffix] = value < 1_000_000 ? [1000, 'k'] : [1_000_000, 'M'];
+  const n = value / div;
+  const shown = n < 10 ? Math.floor(n * 10) / 10 : Math.floor(n);
+  return `${formatNumber(Math.trunc(shown))}${shown % 1 ? `,${Math.round((shown % 1) * 10)}` : ''}${suffix}`;
+}
+
 // ─── La bannière pour inviter ────────────────────────────────────────────────
 
 function InviteBanner({ onPress }: { onPress: () => void }) {
@@ -369,8 +382,13 @@ function Stat({
 }) {
   return (
     <View style={styles.stat}>
-      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value === null ? '–' : `${formatNumber(value)}${unit}`}
+      <Text
+        style={styles.statValue}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        accessibilityLabel={value === null ? undefined : `${formatNumber(value)}${unit}`}
+      >
+        {value === null ? '–' : `${formatCompact(value)}${unit}`}
       </Text>
       <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>
         {label}
