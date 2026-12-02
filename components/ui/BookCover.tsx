@@ -4,11 +4,9 @@
  * Une couverture de livre, partagée entre la carte du livre en cours (accueil)
  * et la bibliothèque (sheet « Mes lectures »).
  *
- * Deux états :
- * - pas fini  → la couverture seule, avec une ombre latérale (et un filet fin
- *               si `outlined`, pour détacher une couverture claire du fond)
- * - terminé   → la couverture posée sur un fond sombre qui déborde de 3 px,
- *               et un marque-page ✓ en haut à gauche
+ * La couverture seule, avec une ombre latérale (et un filet fin si
+ * `outlined`, pour détacher une couverture claire du fond). Un livre fini
+ * n'a plus de fond noir ni de marque-page ✓ (Lea, 2026-12-02).
  *
  * La couverture REMPLIT son parent : c'est le parent qui fixe la taille. Ça
  * permet à l'accueil de l'étirer à la hauteur du texte, et à la bibliothèque
@@ -18,8 +16,6 @@
 import { Image } from 'expo-image';
 import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
-import { Challenge } from '../../types/supabase';
 import { colors, creamAlpha, inkAlpha, shadowAlpha, dropShadow } from '../../utils/constants';
 
 /** Ratio d'une couverture : 50:70 (largeur:hauteur) */
@@ -86,52 +82,17 @@ export const resolveCoverImage = (ref: string | null | undefined) => {
   return DEFAULT_COVER;
 };
 
-/** Un livre est terminé quand le challenge est clos ou que le groupe a tout lu */
-export function isChallengeDone(challenge: Challenge): boolean {
-  return challenge.status === 'completed' || challenge.average_progress_percentage >= 100;
-}
-
-// ─── Badge marque-page ✓ (SVG) ──────────────────────────────────
-/**
- * Petit ruban avec un checkmark crème, en haut à gauche des livres terminés.
- * Rectangle avec une encoche en V en bas, dessiné en SVG pour rester net.
- */
-const BookmarkCheckBadge = () => (
-  <View style={styles.doneBadge}>
-    <Svg width={14} height={18} viewBox="0 0 14 18" fill="none">
-      <Path d="M0 0H14V14.5L7 11.5L0 14.5V0Z" fill={colors.dark900} />
-      <Path
-        d="M3.5 6.5L6 9L10.5 4.5"
-        stroke={colors.white}
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  </View>
-);
-
 interface BookCoverProps {
   coverUrl: string | null | undefined;
-  /** true = affiche le fond sombre et le marque-page ✓ */
-  done?: boolean;
   /** true = filet fin autour d'une couverture non terminée */
   outlined?: boolean;
 }
 
-export default function BookCover({ coverUrl, done = false, outlined = false }: BookCoverProps) {
-  if (done) {
-    return (
-      <View style={styles.doneContainer}>
-        <View style={styles.doneBackground}>
-          <View style={styles.doneInnerShadow} />
-        </View>
-        <TexturedCover coverUrl={coverUrl} />
-        <BookmarkCheckBadge />
-      </View>
-    );
-  }
-
+/**
+ * Plus de variante « terminé » (fond noir + marque-page ✓) : un livre fini
+ * garde sa couverture telle quelle (Lea, 2026-12-02).
+ */
+export default function BookCover({ coverUrl, outlined = false }: BookCoverProps) {
   return (
     <View style={styles.shadow}>
       <TexturedCover coverUrl={coverUrl} />
@@ -169,42 +130,8 @@ const styles = StyleSheet.create({
   },
 
   // ── Livre terminé ──
-  doneContainer: {
-    width: '100%',
-    height: '100%',
-    ...COVER_SHADOW,
-  },
   // Fond sombre derrière la couverture — déborde de 3 px de chaque côté
-  doneBackground: {
-    position: 'absolute',
-    left: -3,
-    top: -3,
-    right: -3,
-    bottom: -3,
-    borderRadius: 2,
-    backgroundColor: colors.dark900,
-    overflow: 'hidden',
-  },
   // React Native n'a pas de `box-shadow: inset` : on simule les ombres internes
   // avec des bordures semi-transparentes (reflet en haut/gauche, ombre en bas/droite)
-  doneInnerShadow: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: 2,
-    borderTopWidth: 2,
-    borderLeftWidth: 2,
-    borderBottomWidth: 2,
-    borderRightWidth: 1,
-    borderTopColor: creamAlpha(0.2),
-    borderLeftColor: creamAlpha(0.15),
-    borderBottomColor: shadowAlpha(0.35),
-    borderRightColor: shadowAlpha(0.2),
-  },
   // Le marque-page déborde légèrement au-dessus de la couverture
-  doneBadge: {
-    position: 'absolute',
-    top: -2,
-    left: 4,
-    width: 14,
-    height: 18,
-  },
 });
