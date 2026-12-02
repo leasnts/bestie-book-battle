@@ -25,8 +25,8 @@
  * - **Nouveautés** : en premier, parus ces derniers mois et déjà bien lus.
  * - **Populaire sur les réseaux** : les livres qui tournent en ce moment
  *   (TikTok, Instagram…), sans nommer un réseau en particulier.
- * - **Auteur·ices** : une vingtaine de connu·es du moment, toutes et tous avec
- *   leur photo (Lea, 2026-12-02) ; toucher lance la recherche
+ * - **Auteur·ices** : une vingtaine de connu·es du moment, des visages en tête
+ *   (Lea, 2026-12-02), initiales intercalées ensuite ; toucher lance la recherche
  *   (constants/exploreAuthors.json, scripts/build-explore-authors.mjs).
  * - **Genres** : en dernier (Lea, 2026-12-02), une grille de cartes aquarelle à
  *   deux colonnes, trois couvertures du genre en bas pour donner envie ;

@@ -34,12 +34,20 @@
       "photoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Sally_Rooney.png?width=240"
     },
     {
+      "name": "Sarah J. Maas",
+      "photoUrl": null
+    },
+    {
       "name": "Guillaume Musso",
       "photoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Guillaume_Musso%2C_2018_(cropped).jpg?width=240"
     },
     {
       "name": "Virginie Grimaldi",
       "photoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Virginie_Grimaldi_-_2018_(cropped).png?width=240"
+    },
+    {
+      "name": "Freida McFadden",
+      "photoUrl": null
     },
     {
       "name": "Michel Bussi",
@@ -50,6 +58,10 @@
       "photoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Stephen_King_at_the_2024_Toronto_International_Film_Festival_2_(cropped).jpg?width=240"
     },
     {
+      "name": "Mélissa Da Costa",
+      "photoUrl": null
+    },
+    {
       "name": "Haruki Murakami",
       "photoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Conversatorio_Haruki_Murakami_(12_de_12)_(45747009452)_(cropped).jpg?width=240"
     },
@@ -58,12 +70,20 @@
       "photoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Leigh_Bardugo%2C_National_Book_Festival_2025.jpg?width=240"
     },
     {
+      "name": "Taylor Jenkins Reid",
+      "photoUrl": null
+    },
+    {
       "name": "Suzanne Collins",
       "photoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Suzanne_Collins_David_Shankbone_2010_(cropped).jpg?width=240"
     },
     {
       "name": "Cassandra Clare",
       "photoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Cassandra_Clare_by_Gage_Skidmore%2C_2013_b.jpg?width=240"
+    },
+    {
+      "name": "Emily Henry",
+      "photoUrl": null
     },
     {
       "name": "Alice Oseman",
@@ -76,10 +96,6 @@
     {
       "name": "Brandon Sanderson",
       "photoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Brandon_Sanderson_-_Lucca_Comics_%26_Games_2016.jpg?width=240"
-    },
-    {
-      "name": "Delphine de Vigan",
-      "photoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Delphine_de_Vigan_-_Le_Livre_sur_la_Place_(20740240153).jpg?width=240"
     }
   ]
 }
