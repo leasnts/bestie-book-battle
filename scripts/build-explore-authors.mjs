@@ -3,8 +3,8 @@
  * avec leur photo quand on en trouve une.
  *
  * La photo vient de Wikidata (propriété P18, image libre de Wikimedia Commons),
- * en vignette carrée de 240 px. Pas de photo trouvée → `photoUrl: null`, et
- * l'app affiche les initiales à la place. Le résultat est commité : l'onglet
+ * en vignette carrée de 240 px. Pas de photo trouvée → on passe au nom
+ * suivant. Le résultat est commité : l'onglet
  * ne fait aucun appel réseau pour ces noms.
  *
  * Mettre à jour la liste : modifier AUTHORS ci-dessous, puis
@@ -15,19 +15,56 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Les plus lu·es, dans l'ordre d'affichage ; `wikidata` force l'entité si la recherche se trompe */
+/**
+ * Les auteur·ices du moment, par notoriété (2026-12-02) : on n'en garde que
+ * les SHOWN premier·es qui ont une photo (Lea : des visages connus, pas des initiales).
+ * `wikidata` force l'entité si la recherche se trompe.
+ */
 const AUTHORS = [
   { name: 'Colleen Hoover' },
-  { name: 'Freida McFadden' },
   { name: 'Rebecca Yarros' },
   { name: 'Sarah J. Maas' },
+  { name: 'Freida McFadden' },
   { name: 'Mélissa Da Costa' },
   { name: 'Joël Dicker' },
   { name: 'Valérie Perrin' },
-  { name: 'Madeline Miller' },
+  { name: 'Taylor Jenkins Reid' },
   { name: 'Emily Henry' },
+  { name: 'Ali Hazelwood' },
+  { name: 'Madeline Miller' },
   { name: 'Holly Black' },
+  { name: 'Sally Rooney' },
+  { name: 'Guillaume Musso' },
+  { name: 'Virginie Grimaldi' },
+  { name: 'Michel Bussi' },
+  { name: 'Stephen King' },
+  { name: 'Haruki Murakami' },
+  { name: 'Leigh Bardugo' },
+  { name: 'Suzanne Collins' },
+  { name: 'Cassandra Clare' },
+  { name: 'Alice Oseman' },
+  { name: 'R. F. Kuang' },
+  { name: 'Brandon Sanderson' },
+  { name: 'Delphine de Vigan' },
+  { name: 'Leïla Slimani' },
+  { name: 'Gaël Faye' },
+  { name: 'Victoria Mas' },
+  { name: 'Amélie Nothomb' },
+  { name: 'Franck Thilliez' },
+  { name: 'Olivier Norek' },
+  { name: 'Kristin Hannah' },
+  { name: 'Jennifer L. Armentrout' },
+  { name: 'Casey McQuiston' },
+  { name: 'Rick Riordan' },
+  { name: 'Annie Ernaux' },
+  { name: 'Morgane Moncomble' },
+  { name: 'Tahereh Mafi' },
+  { name: 'Ana Huang' },
+  { name: 'Lucy Score' },
 ];
+
+/** Une vingtaine à l'écran */
+const SHOWN = 20;
 
 const HEADERS = { 'User-Agent': 'BestieBookBattle-catalog/1.0 (https://github.com/leasnts/bestie-book-battle)' };
 const PHOTO_WIDTH = 240;
@@ -58,10 +95,11 @@ async function photoOf(entity) {
 
 const authors = [];
 for (const author of AUTHORS) {
+  if (authors.length >= SHOWN) break;
   const entity = author.wikidata ?? (await findEntity(author.name));
   const photoUrl = entity ? await photoOf(entity) : null;
   console.log(`${photoUrl ? '✓' : '·'} ${author.name}${entity ? ` (${entity})` : ''}`);
-  authors.push({ name: author.name, photoUrl });
+  if (photoUrl) authors.push({ name: author.name, photoUrl });
 }
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'constants', 'exploreAuthors.json');
