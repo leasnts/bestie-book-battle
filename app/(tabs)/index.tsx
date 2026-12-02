@@ -604,6 +604,7 @@ export default function HomeScreen() {
             // Seule et en % : Ma page dit déjà mon % en grand
             showPercent={!(alone && inPercent)}
             compact={compactSpacing}
+            done={myPercent >= 100}
             onPress={() => router.push('/book')}
           />
         </View>

@@ -29,6 +29,7 @@ import { colors, fonts, spacing } from '../../utils/constants';
 import { type TrackCap } from '../../utils/track';
 import { AccentUnit } from './AccentWord';
 import BookCover, { COVER_RATIO } from './BookCover';
+import RibbonBookmark, { SMALL_RIBBON_ABOVE_COVER } from './RibbonBookmark';
 import GlassSection from './GlassSection';
 import GoalTrack from './GoalTrack';
 
@@ -49,6 +50,8 @@ interface BookSectionProps {
   showPercent?: boolean;
   /** Petit écran : marges resserrées, pour que l'accueil tienne sans défiler */
   compact?: boolean;
+  /** J'ai fini le livre : le signet rouge ✓, comme dans la bibliothèque */
+  done?: boolean;
   /** Toucher le cadre → la fiche du livre */
   onPress: () => void;
 }
@@ -61,6 +64,7 @@ export default function BookSection({
   caps,
   showPercent = true,
   compact = false,
+  done = false,
   onPress,
 }: BookSectionProps) {
   // La couverture prend toujours la hauteur du texte à côté d'elle (titre sur
@@ -81,6 +85,12 @@ export default function BookSection({
           ]}
         >
           <BookCover coverUrl={coverUrl} />
+          {/* Fini (par moi) : le signet rouge ✓ de la bibliothèque, au même endroit (Lea, 2026-12-02) */}
+          {done && (
+            <View style={styles.ribbon} pointerEvents="none">
+              <RibbonBookmark kind="done" small />
+            </View>
+          )}
         </View>
 
         <View style={styles.texts} onLayout={(e) => setTextsHeight(e.nativeEvent.layout.height)}>
@@ -142,6 +152,12 @@ const styles = StyleSheet.create({
   cover: {
     width: COVER_WIDTH,
     aspectRatio: COVER_RATIO,
+  },
+  // Comme sur les étagères : le pli dépasse au-dessus du bord, il pend près du bord droit
+  ribbon: {
+    position: 'absolute',
+    top: -SMALL_RIBBON_ABOVE_COVER,
+    right: 4,
   },
   texts: {
     flex: 1,
