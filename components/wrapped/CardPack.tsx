@@ -27,6 +27,10 @@ import Animated, {
   FadeOut,
   interpolate,
   runOnJS,
+  SensorType,
+  type SharedValue,
+  useAnimatedSensor,
+  useFrameCallback,
   useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
@@ -106,14 +110,15 @@ function Strip() {
 }
 
 /** Le corps : papier irisé, les yeux en fond, le reflet qui passe en boucle */
-function Body() {
+function Body({ tiltX }: { tiltX: SharedValue<number> }) {
   const reduced = useReducedMotion();
   const x = useSharedValue(-1);
   useEffect(() => {
     if (reduced) return;
     x.value = withRepeat(withDelay(600, withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.quad) })), -1, false);
   }, [reduced, x]);
-  const sheen = useAnimatedProps(() => ({ x: -160 + (x.value + 1) * 0.5 * (W + 320) }));
+  // Le reflet glisse aussi quand on penche le téléphone
+  const sheen = useAnimatedProps(() => ({ x: -160 + (x.value + 1) * 0.5 * (W + 320) + tiltX.value * 9 }));
   return (
     <Svg width={W} height={H}>
       <Defs>
@@ -236,10 +241,42 @@ export default function CardPack({
   const card = useAnimatedStyle(() => ({
     transform: [{ translateY: INSIDE * (1 - out.value) }],
   }));
-  const pack = useAnimatedStyle(() => ({
-    opacity: interpolate(drop.value, [0, 0.6, 1], [1, 1, 0]),
-    transform: [{ translateY: drop.value * 640 }, { rotate: `${drop.value * 4}deg` }],
-  }));
+  // La pochette suit le téléphone qu'on penche, comme une vraie dans la main.
+  // La position de départ sert de repère, et le repère suit tout doucement :
+  // posée de travers, elle se remet droite d'elle-même.
+  const reduced = useReducedMotion();
+  const sensor = useAnimatedSensor(SensorType.ROTATION, { interval: 'auto' });
+  const base = useSharedValue<{ pitch: number; roll: number } | null>(null);
+  const tiltX = useSharedValue(0);
+  const tiltY = useSharedValue(0);
+  useFrameCallback(() => {
+    if (reduced) return;
+    const { pitch, roll } = sensor.sensor.value;
+    if (!base.value) {
+      base.value = { pitch, roll };
+      return;
+    }
+    const b = base.value;
+    base.value = { pitch: b.pitch + (pitch - b.pitch) * 0.01, roll: b.roll + (roll - b.roll) * 0.01 };
+    const deg = 180 / Math.PI;
+    const clamp = (v: number) => Math.max(-14, Math.min(14, v));
+    // Lissé : ça suit sans trembler
+    tiltX.value += (clamp((roll - b.roll) * deg * 0.6) - tiltX.value) * 0.15;
+    tiltY.value += (clamp((pitch - b.pitch) * deg * 0.6) - tiltY.value) * 0.15;
+  });
+  const pack = useAnimatedStyle(() => {
+    const held = 1 - drop.value;
+    return {
+      opacity: interpolate(drop.value, [0, 0.6, 1], [1, 1, 0]),
+      transform: [
+        { perspective: 1000 },
+        { translateY: drop.value * 640 },
+        { rotateY: `${tiltX.value * held}deg` },
+        { rotateX: `${-tiltY.value * held}deg` },
+        { rotate: `${drop.value * 4}deg` },
+      ],
+    };
+  });
 
   return (
     <View ref={stage} style={styles.stage} onLayout={place}>
@@ -263,7 +300,7 @@ export default function CardPack({
             </Animated.View>
             <View style={styles.body}>
               <Shadow />
-              <Body />
+              <Body tiltX={tiltX} />
               {/* Le contour brodé, comme les cadres et les notes */}
               <StitchBorder radius={14} inset={12} color="rgba(72,43,36,0.42)" weight={2.4} />
               <View style={styles.front} pointerEvents="none">
