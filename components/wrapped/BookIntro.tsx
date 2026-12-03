@@ -1,0 +1,387 @@
+/**
+ * L'ouverture du récap (#258) : le livre ouvert, les pages filent de plus en
+ * plus vite, il se referme d'un coup sur sa couverture ; ma page monte jusqu'à
+ * la dernière, puis le tampon « Terminé » tombe dans les confettis (Lea,
+ * 2026-12-03). Rien ne rebondit : ça accélère, ça claque, ça se pose.
+ *
+ * Tout tourne sur quelques valeurs animées (pages, fermeture, montée) ; les
+ * pages sont des feuilles qui pivotent autour de la reliure (rotateY).
+ * « Réduire les animations » : on arrive directement sur la fin.
+ */
+
+import { LinearGradient } from 'expo-linear-gradient';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  interpolate,
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { CoverImage } from '../ui/BookCover';
+import { InkStamp } from '../ui/Stamp';
+import type { BookWrapped } from '../../hooks/useBookWrapped';
+import { fonts, lowki } from '../../utils/constants';
+import { buzz, feel } from '../../utils/feel';
+import Confetti from './Confetti';
+import { CREAM, EASE, GhostWord, slam } from './parts';
+import * as Haptics from 'expo-haptics';
+
+/** Une page du livre ouvert, au format d'une couverture */
+const W = 144;
+const H = 216;
+/** Les feuilles qui filent */
+const PAGES = 12;
+
+/** Le tempo, en ms */
+const T = {
+  flip: 500,
+  flipFor: 1700,
+  shut: 2260,
+  shutFor: 300,
+  climb: 3000,
+  climbFor: 1700,
+  stamp: 4850,
+};
+
+/** Toute la durée de la diapo : le tampon, les confettis, un temps pour le regarder */
+export const INTRO_DURATION = T.stamp + 2400;
+
+const PAPER = ['#fffaf3', '#eadccd'] as const;
+/** Une couverture sans image : chocolat, le titre dessus */
+const BOARD = [lowki.chocolate.light, lowki.chocolate.dark] as const;
+
+/** Des lignes de texte sur la feuille : on lit « page », pas « carte » */
+function Lines() {
+  return (
+    <View style={styles.lines}>
+      {Array.from({ length: 9 }, (_, i) => (
+        <View key={i} style={[styles.line, i % 4 === 3 && { width: '55%' }]} />
+      ))}
+    </View>
+  );
+}
+
+function Paper() {
+  return (
+    <>
+      <LinearGradient colors={PAPER} style={StyleSheet.absoluteFill} />
+      <Lines />
+    </>
+  );
+}
+
+/** L'angle d'une feuille, 0 (à droite, à plat) → -180 (tournée à gauche) */
+type Angle = (flip: number, shut: number) => number;
+
+/** Une feuille qui pivote sur la reliure, papier des deux côtés */
+function Leaf({ angle, z, flip, shut, children }: { angle: Angle; z: (a: number) => number; flip: SharedValue<number>; shut: SharedValue<number>; children: (front: SharedValue<number>) => React.ReactNode }) {
+  const front = useSharedValue(1);
+  const style = useAnimatedStyle(() => {
+    const a = angle(flip.value, shut.value);
+    front.value = a > -90 ? 1 : 0;
+    return {
+      zIndex: z(a),
+      transform: [{ perspective: 900 }, { rotateY: `${a}deg` }],
+    };
+  });
+  // Plus sombre quand elle est de chant
+  const shade = useAnimatedStyle(() => {
+    const a = angle(flip.value, shut.value);
+    return { opacity: Math.sin((-a * Math.PI) / 180) * 0.35 };
+  });
+  return (
+    <Animated.View style={[styles.leaf, style]}>
+      {children(front)}
+      <Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]} pointerEvents="none" />
+    </Animated.View>
+  );
+}
+
+/** La couverture : dehors l'image, dedans le papier */
+function Board({ cover, title, front }: { cover: string | null; title: string; front: SharedValue<number> }) {
+  const outside = useAnimatedStyle(() => ({ opacity: front.value }));
+  return (
+    <>
+      <Paper />
+      <Animated.View style={[StyleSheet.absoluteFill, outside]}>
+        {cover ? (
+          <CoverImage uri={cover} style={styles.coverImage} />
+        ) : (
+          <View style={styles.plain}>
+            <LinearGradient colors={BOARD} style={StyleSheet.absoluteFill} />
+            <Text style={styles.plainTitle} numberOfLines={4}>
+              {title}
+            </Text>
+          </View>
+        )}
+      </Animated.View>
+    </>
+  );
+}
+
+/** Ma page qui monte, et le fil des pages qui se remplit dessous */
+function Climb({ total, unit, climb }: { total: number; unit: 'pages' | '%'; climb: SharedValue<number> }) {
+  const [n, setN] = useState(0);
+  useAnimatedReaction(
+    () => Math.round(climb.value * total),
+    (v, prev) => {
+      if (v === prev) return;
+      runOnJS(setN)(v);
+      // Un petit tic tous les dixièmes du livre
+      if (prev !== null && Math.floor((v / total) * 10) !== Math.floor((prev / total) * 10)) runOnJS(buzz)();
+    },
+  );
+  const shown = useAnimatedStyle(() => ({ opacity: interpolate(climb.value, [0, 0.04], [0, 1], 'clamp') }));
+  const filled = useAnimatedStyle(() => ({ width: `${climb.value * 100}%` }));
+  const pearl = useAnimatedStyle(() => ({ left: `${climb.value * 100}%` }));
+  const size = 96;
+  return (
+    <Animated.View style={[styles.climb, shown]}>
+      <View style={styles.figure}>
+        {unit === 'pages' && <GhostWord word="p." size={size * 0.5} color={CREAM} style={{ left: -size * 0.42, top: size * 0.22 }} />}
+        <Text style={[styles.figureText, { fontSize: size, lineHeight: size * 1.08 }]}>
+          {n}
+          {unit === '%' && <Text style={{ fontFamily: fonts.accent, fontSize: size * 0.6 }}>%</Text>}
+        </Text>
+      </View>
+      {unit === 'pages' && <Text style={styles.of}>sur {total}</Text>}
+      <View style={styles.thread}>
+        <Dots color="rgba(255,246,236,0.32)" />
+        <Animated.View style={[styles.threadFill, filled]}>
+          <Dots color={CREAM} />
+        </Animated.View>
+        <Animated.View style={[styles.pearl, pearl]}>
+          <LinearGradient colors={[lowki.butter.light, lowki.butter.dark]} style={StyleSheet.absoluteFill} />
+        </Animated.View>
+      </View>
+    </Animated.View>
+  );
+}
+
+const THREAD = 232;
+function Dots({ color }: { color: string }) {
+  return (
+    <View style={[styles.dots, { width: THREAD }]}>
+      {Array.from({ length: 30 }, (_, i) => (
+        <View key={i} style={[styles.dot, { backgroundColor: color }]} />
+      ))}
+    </View>
+  );
+}
+
+export default function BookIntro({ data }: { data: BookWrapped }) {
+  const reduced = useReducedMotion();
+  const flip = useSharedValue(reduced ? PAGES : 0);
+  const shut = useSharedValue(reduced ? 1 : 0);
+  const climb = useSharedValue(reduced ? 1 : 0);
+  const [stamped, setStamped] = useState(reduced);
+
+  useEffect(() => {
+    if (reduced) return;
+    // Les pages filent de plus en plus vite, puis le livre claque
+    flip.value = withDelay(T.flip, withTiming(PAGES, { duration: T.flipFor, easing: Easing.in(Easing.quad) }));
+    shut.value = withDelay(T.shut, withTiming(1, { duration: T.shutFor, easing: Easing.in(Easing.cubic) }));
+    climb.value = withDelay(T.climb, withTiming(1, { duration: T.climbFor, easing: Easing.inOut(Easing.cubic) }));
+    const timers = [
+      setTimeout(() => feel('fermer'), T.shut + T.shutFor - 40),
+      setTimeout(() => {
+        setStamped(true);
+        feel('fini');
+      }, T.stamp),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, [reduced, flip, shut, climb]);
+
+  // Un frôlement par feuille tournée
+  useAnimatedReaction(
+    () => Math.floor(flip.value),
+    (v, prev) => {
+      if (prev !== null && v !== prev && v < PAGES) runOnJS(buzz)(Haptics.ImpactFeedbackStyle.Light);
+    },
+  );
+
+  // Ouvert, la reliure est au centre ; fermé, la couverture se centre et monte un peu
+  const book = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: (-W / 2) * shut.value },
+      { translateY: interpolate(climb.value, [0, 0.25], [40, 0], 'clamp') },
+      { scale: interpolate(shut.value, [0, 1], [1, 1.12]) },
+    ],
+  }));
+
+  return (
+    <View style={styles.fill}>
+      <View style={styles.center}>
+        <Animated.View style={[styles.book, book]}>
+          {/* La dernière page, à droite, et sous tout le reste */}
+          <View style={[styles.leaf, styles.under]}>
+            <Paper />
+          </View>
+          {/* Les feuilles : d'abord tournées, puis rabattues avec la couverture */}
+          {Array.from({ length: PAGES }, (_, i) => (
+            <Leaf
+              key={i}
+              flip={flip}
+              shut={shut}
+              angle={(f, s) => {
+                'worklet';
+                return -180 * Math.min(1, Math.max(0, f - i)) * (1 - s);
+              }}
+              z={(a) => {
+                'worklet';
+                return a > -90 ? PAGES - i : 2 + i;
+              }}
+            >
+              {() => <Paper />}
+            </Leaf>
+          ))}
+          {/* La couverture : ouverte à gauche, elle se rabat sur tout */}
+          <Leaf
+            flip={flip}
+            shut={shut}
+            angle={(_, s) => {
+              'worklet';
+              return -180 * (1 - s);
+            }}
+            z={(a) => {
+              'worklet';
+              return a > -90 ? 1000 : 1;
+            }}
+          >
+            {(front) => <Board cover={data.cover} title={data.book.book_title} front={front} />}
+          </Leaf>
+          {stamped && (
+            <InkStamp label="Terminé" delay={0} entering={slam(0)} angle={-12} big color={CREAM} style={styles.stamp} />
+          )}
+        </Animated.View>
+        <Climb total={data.total} unit={data.unit} climb={climb} />
+      </View>
+      {stamped && <Confetti x={196} y={330} />}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 80,
+    gap: 44,
+  },
+  book: {
+    width: W * 2,
+    height: H,
+  },
+  // Toutes les feuilles vivent à droite de la reliure et pivotent sur elle
+  leaf: {
+    position: 'absolute',
+    left: W,
+    top: 0,
+    width: W,
+    height: H,
+    borderRadius: 4,
+    overflow: 'hidden',
+    transformOrigin: 'left center',
+    backfaceVisibility: 'visible',
+  },
+  under: {
+    zIndex: 0,
+    boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+  },
+  shade: {
+    backgroundColor: '#2e1b16',
+  },
+  lines: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    top: 22,
+    gap: 9,
+  },
+  line: {
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: 'rgba(72,43,36,0.14)',
+  },
+  coverImage: {
+    width: W,
+    height: H,
+  },
+  plain: {
+    flex: 1,
+    padding: 14,
+    justifyContent: 'flex-end',
+  },
+  plainTitle: {
+    fontFamily: fonts.display,
+    fontSize: 15,
+    color: CREAM,
+  },
+  // Par-dessus la couverture, débordant à droite
+  stamp: {
+    left: W * 1.12,
+    top: H * 0.56,
+    zIndex: 2000,
+  },
+  climb: {
+    alignItems: 'center',
+  },
+  figure: {
+    flexDirection: 'row',
+  },
+  figureText: {
+    fontFamily: fonts.displayHero,
+    letterSpacing: -4,
+    color: CREAM,
+  },
+  of: {
+    marginTop: -6,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 15,
+    color: 'rgba(255,246,236,0.75)',
+  },
+  thread: {
+    marginTop: 22,
+    width: THREAD,
+    height: 14,
+    justifyContent: 'center',
+  },
+  threadFill: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    overflow: 'hidden',
+    justifyContent: 'center',
+  },
+  dots: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  dot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+  },
+  pearl: {
+    position: 'absolute',
+    top: 0,
+    width: 14,
+    height: 14,
+    marginLeft: -7,
+    borderRadius: 7,
+    overflow: 'hidden',
+  },
+});

@@ -28,13 +28,13 @@ import { BG, CREAM, CREAM_FILL, INK, WASH } from '../components/wrapped/parts';
 import {
   BigDaySlide,
   DaysSlide,
-  FinSlide,
   GroupSlide,
   NotesSlide,
   ProfileSlide,
   RateSlide,
 } from '../components/wrapped/Slides';
 import WrappedShare from '../components/wrapped/WrappedShare';
+import BookIntro, { INTRO_DURATION } from '../components/wrapped/BookIntro';
 import { useBookWrapped, type BookWrapped } from '../hooks/useBookWrapped';
 import { saveMyRating } from '../services/supabase/ratings';
 import { useAuthStore } from '../stores/authStore';
@@ -57,7 +57,7 @@ interface Slide {
 
 function slidesOf(data: BookWrapped): Slide[] {
   // Jamais de fond blanc : rouge, chocolat, beurre, l'aquarelle (Lea, 2026-12-03)
-  const list: Slide[] = [{ id: 'fin', bg: BG.red, wash: true, dark: true, dur: 4500 }];
+  const list: Slide[] = [{ id: 'fin', bg: BG.red, wash: true, dark: true, dur: INTRO_DURATION }];
   if (data.stats) {
     list.push({ id: 'jours', bg: BG.butter, dark: false, dur: 5000 });
     list.push({ id: 'jour', bg: BG.red, dark: true, dur: 6000 });
@@ -137,10 +137,6 @@ export default function WrappedScreen() {
     setRating(data.rating.rating ?? 0);
     setReview(data.rating.review ?? '');
   }, [data?.rating]);
-
-  useEffect(() => {
-    if (real) feel('fini');
-  }, [real]);
 
   const toggleDemo = () => {
     const t = slide && demoToggle(slide.id, demoState);
@@ -231,7 +227,7 @@ export default function WrappedScreen() {
 
       <View key={slide.id + variant} style={StyleSheet.absoluteFill} pointerEvents="box-none">
         <View style={[StyleSheet.absoluteFill, { top: insets.top - 47 }]} pointerEvents={tappable ? 'none' : 'box-none'}>
-          {slide.id === 'fin' && <FinSlide data={data} />}
+          {slide.id === 'fin' && <BookIntro data={data} />}
           {slide.id === 'jours' && <DaysSlide data={data} />}
           {slide.id === 'jour' && <BigDaySlide data={data} />}
           {slide.id === 'carnet' && <NotesSlide data={data} />}
