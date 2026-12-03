@@ -13,7 +13,7 @@
  *
  * Tout glisse et se pose, sans rebond (EASE). Une seule chorégraphie après
  * l'ouverture : la bande s'envole → la carte monte hors de la pochette →
- * la pochette tombe → la carte se retourne (ProfileCard, flipAt).
+ * la pochette tombe → la carte se retourne (CollectibleCard, flipAt).
  */
 
 import * as Haptics from 'expo-haptics';
@@ -42,7 +42,8 @@ import type { WrappedStats } from '../../utils/wrapped';
 import { StitchBorder } from '../ui/Stitch';
 import { ACCENT_SCALE, accentHeadroom } from '../ui/AccentWord';
 import { LOGO_EYES_PATH } from '../brand/logoEyesPath';
-import ProfileCard, { CARD, STAMP } from './ProfileCard';
+import CollectibleCard, { CARD, STAMP } from '../cards/CollectibleCard';
+import { profileCard, profileStamp, type Rarity } from '../../utils/cards';
 import { EASE, INK, rise } from './parts';
 
 const PACK = { width: 350, height: 480 };
@@ -157,9 +158,11 @@ function Shadow() {
 
 export default function CardPack({
   stats,
+  rarity,
   onOpen,
 }: {
   stats: WrappedStats;
+  rarity: Rarity;
   onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -251,7 +254,13 @@ export default function CardPack({
       <Animated.View style={[styles.fill, group]}>
         {open && (
           <Animated.View style={[styles.card, card]}>
-            <ProfileCard stats={stats} flipAt={FLIP_AFTER_OPEN} still />
+            <CollectibleCard
+              card={profileCard(stats.profile.key, rarity)}
+              mine={stats.profile.line}
+              stamp={profileStamp(stats.profile.key)}
+              flipAt={FLIP_AFTER_OPEN}
+              still
+            />
           </Animated.View>
         )}
 

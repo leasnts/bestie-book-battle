@@ -401,7 +401,7 @@ export function ProfileSlide({ data, onNext }: { data: BookWrapped; onNext: () =
         )}
       </View>
       <View style={styles.cardPlace}>
-        <CardPack stats={data.stats!} onOpen={() => setOpen(true)} />
+        <CardPack stats={data.stats!} rarity={data.cardRarity} onOpen={() => setOpen(true)} />
       </View>
       {done && <Pressable style={StyleSheet.absoluteFill} onPress={onNext} accessibilityLabel="Diapo suivante" />}
     </Centered>
