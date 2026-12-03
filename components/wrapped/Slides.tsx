@@ -17,13 +17,11 @@ import { Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput,
 import Animated, {
   Easing,
   FadeIn,
-  FadeInDown,
   Keyframe,
   useAnimatedProps,
   useSharedValue,
   withDelay,
   withTiming,
-  ZoomIn,
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
 import Button3D from '../Button3D';
@@ -38,7 +36,7 @@ import { dayName, dayRange, ratingLabel, startOfDay } from '../../utils/wrapped'
 import Confetti from './Confetti';
 import ProfileCard from './ProfileCard';
 import RatingStars from './RatingStars';
-import { CREAM, CREAM_FILL, GhostWord, INK, slam, useCountUp } from './parts';
+import { CREAM, CREAM_FILL, GhostWord, INK, slam, useCountUp, rise, appear, EASE } from './parts';
 
 /** Le bas de l'en-tête (barres, livre, croix), dans le repère des diapos */
 export const HEADER = 112;
@@ -60,7 +58,7 @@ function Figure({ value, word, color, delay = 0 }: { value: number; word: string
   const size = digits <= 2 ? 168 : digits === 3 ? 150 : 112;
   const line = size * 1.06;
   return (
-    <Animated.View entering={FadeIn.delay(delay)} style={{ height: line + size * 0.3 }}>
+    <Animated.View entering={FadeIn.duration(600).delay(delay).easing(EASE)} style={{ height: line + size * 0.3 }}>
       <Text style={[styles.figureText, { color, fontSize: size, lineHeight: line }]}>{n}</Text>
       <GhostWord word={word} size={size * 0.52} color={color} style={{ left: size * 0.55, top: line - size * 0.42 }} />
     </Animated.View>
@@ -74,20 +72,20 @@ export function FinSlide({ data }: { data: BookWrapped }) {
       <Centered>
         <View style={styles.finCoverRow}>
           {data.cover && (
-            <Animated.View entering={FadeInDown.springify().damping(12).delay(150)} style={styles.finCover}>
+            <Animated.View entering={rise(150, 900)} style={styles.finCover}>
               <CoverImage uri={data.cover} style={styles.finCoverImage} />
-              <InkStamp label="Lu" delay={1500} angle={-14} big color={CREAM} style={styles.finStamp} />
+              <InkStamp label="Lu" delay={1500} entering={slam(1500)} angle={-14} big color={CREAM} style={styles.finStamp} />
             </Animated.View>
           )}
         </View>
         <View style={styles.finWords}>
-          <Animated.Text entering={FadeInDown.delay(800)} style={[styles.kicker, { color: lowki.butter.light }]}>
+          <Animated.Text entering={rise(800)} style={[styles.kicker, { color: lowki.butter.light }]}>
             Bravo, t’as tout lu
           </Animated.Text>
-          <Animated.Text entering={FadeInDown.delay(950)} style={[styles.hero, accentHeadroom(56), { color: CREAM }]}>
+          <Animated.Text entering={rise(950)} style={[styles.hero, accentHeadroom(56), { color: CREAM }]}>
             C’est <Accent size={56}>fini</Accent>
           </Animated.Text>
-          <Animated.Text entering={FadeInDown.delay(1250)} style={[styles.sub, { color: CREAM }]}>
+          <Animated.Text entering={rise(1250)} style={[styles.sub, { color: CREAM }]}>
             {data.unit === 'pages' ? `${data.total} pages,\nla dernière vient de tomber` : 'La dernière page\nvient de tomber'}
           </Animated.Text>
         </View>
@@ -105,13 +103,13 @@ export function DaysSlide({ data }: { data: BookWrapped }) {
   const cells = s.daily.slice(-35);
   return (
     <Centered>
-      <Animated.Text entering={FadeInDown} style={[styles.kicker, { color: INK }]}>
+      <Animated.Text entering={rise()} style={[styles.kicker, { color: INK }]}>
         Lu en
       </Animated.Text>
       <Figure value={s.days} word={s.days > 1 ? 'jours' : 'jour'} color={INK} delay={300} />
       <View style={styles.calendar}>
         {cells.map((d, i) => (
-          <Animated.View key={i} entering={ZoomIn.springify().damping(14).delay(900 + i * 35)} style={styles.calCell}>
+          <Animated.View key={i} entering={appear(900 + i * 35)} style={styles.calCell}>
             <LinearGradient
               colors={d.pages > 0 ? [lowki.red.light, lowki.red.dark] : ['rgba(72,43,36,0.12)', 'rgba(72,43,36,0.08)']}
               style={StyleSheet.absoluteFill}
@@ -120,7 +118,7 @@ export function DaysSlide({ data }: { data: BookWrapped }) {
           </Animated.View>
         ))}
       </View>
-      <Animated.Text entering={FadeInDown.delay(1300 + cells.length * 35)} style={[styles.sub, styles.after, { color: INK }]}>
+      <Animated.Text entering={rise(1300 + cells.length * 35)} style={[styles.sub, styles.after, { color: INK }]}>
         {`${dayRange(s.firstDay, s.lastDay)},\n${pause}`}
       </Animated.Text>
     </Centered>
@@ -129,8 +127,8 @@ export function DaysSlide({ data }: { data: BookWrapped }) {
 
 // ─── Ton plus gros jour ─────────────────────────────────────────────────────
 const growUp = (delay: number) =>
-  new Keyframe({ 0: { transform: [{ scaleY: 0 }] }, 100: { transform: [{ scaleY: 1 }] } })
-    .duration(650)
+  new Keyframe({ 0: { transform: [{ scaleY: 0 }] }, 100: { transform: [{ scaleY: 1 }], easing: EASE } })
+    .duration(900)
     .delay(delay);
 
 const DAY = 86_400_000;
@@ -150,11 +148,11 @@ export function BigDaySlide({ data }: { data: BookWrapped }) {
   const unit = data.unit === 'pages' ? 'pages' : '%';
   return (
     <Centered>
-      <Animated.Text entering={FadeInDown} style={[styles.kicker, { color: CREAM }]}>
+      <Animated.Text entering={rise()} style={[styles.kicker, { color: CREAM }]}>
         Ton plus gros jour
       </Animated.Text>
       <View style={styles.dayStamp}>
-        <InkStamp label={dayName(s.bigDay.day)} delay={500} angle={-5} big color={CREAM} style={styles.inFlow} />
+        <InkStamp label={dayName(s.bigDay.day)} delay={500} entering={slam(500)} angle={-5} big color={CREAM} style={styles.inFlow} />
       </View>
       <Figure value={s.bigDay.pages} word={unit} color={CREAM} delay={1100} />
       <View style={styles.week}>
@@ -163,7 +161,7 @@ export function BigDaySlide({ data }: { data: BookWrapped }) {
           return (
             <View key={i} style={styles.weekCol}>
               {d.pages > 0 && (
-                <Animated.Text entering={FadeIn.delay(2300 + i * 70)} style={[styles.weekValue, d.big && styles.weekValueBig]}>
+                <Animated.Text entering={FadeIn.duration(600).delay(2300 + i * 70).easing(EASE)} style={[styles.weekValue, d.big && styles.weekValueBig]}>
                   {d.pages}
                 </Animated.Text>
               )}
@@ -186,12 +184,10 @@ export function BigDaySlide({ data }: { data: BookWrapped }) {
 /** La note arrive d'en haut, de travers, et se colle sur la page */
 const stickOn = (delay: number) =>
   new Keyframe({
-    0: { opacity: 0, transform: [{ translateY: -90 }, { rotate: '-16deg' }, { scale: 1.25 }] },
-    55: { opacity: 1, transform: [{ translateY: 0 }, { rotate: '-2deg' }, { scale: 0.96 }] },
-    78: { transform: [{ translateY: 0 }, { rotate: '-5deg' }, { scale: 1.02 }] },
-    100: { opacity: 1, transform: [{ translateY: 0 }, { rotate: '-4deg' }, { scale: 1 }] },
+    0: { opacity: 0, transform: [{ translateY: -70 }, { rotate: '-12deg' }, { scale: 1.12 }] },
+    100: { opacity: 1, transform: [{ translateY: 0 }, { rotate: '-4deg' }, { scale: 1 }], easing: EASE },
   })
-    .duration(750)
+    .duration(900)
     .delay(delay);
 
 const STICKER = { width: 300, height: 200 };
@@ -204,7 +200,7 @@ export function NotesSlide({ data }: { data: BookWrapped }) {
   const more = (top?.emojis.length ?? 0) - emojis.length;
   return (
     <Centered>
-      <Animated.Text entering={FadeInDown} style={[styles.kicker, { color: CREAM }]}>
+      <Animated.Text entering={rise()} style={[styles.kicker, { color: CREAM }]}>
         Ton carnet
       </Animated.Text>
       <Figure value={data.notes.count} word={data.notes.count > 1 ? 'notes' : 'note'} color={CREAM} delay={300} />
@@ -285,7 +281,7 @@ function Avatar({ mate, size }: { mate: WrappedMate; size: number }) {
 }
 
 const fillRight = (delay: number) =>
-  new Keyframe({ 0: { transform: [{ scaleX: 0 }] }, 100: { transform: [{ scaleX: 1 }] } })
+  new Keyframe({ 0: { transform: [{ scaleX: 0 }] }, 100: { transform: [{ scaleX: 1 }], easing: EASE } })
     .duration(900)
     .delay(delay);
 
@@ -293,10 +289,10 @@ function MateRow({ mate, i }: { mate: WrappedMate; i: number }) {
   const pct = useCountUp(mate.percent, 900 + i * 180, 900);
   return (
     <View style={styles.mate}>
-      <Animated.View entering={ZoomIn.springify().damping(11).delay(600 + i * 180)}>
+      <Animated.View entering={appear(600 + i * 180)}>
         <Avatar mate={mate} size={56} />
       </Animated.View>
-      <Animated.View entering={FadeInDown.delay(700 + i * 180)} style={styles.mateBody}>
+      <Animated.View entering={rise(700 + i * 180)} style={styles.mateBody}>
         <View style={styles.mateRow}>
           <Text style={styles.mateName} numberOfLines={1}>
             {mate.name}
@@ -323,13 +319,13 @@ function SoloMate({ mate }: { mate: WrappedMate }) {
   const length = 2 * Math.PI * r;
   const p = useSharedValue(0);
   useEffect(() => {
-    p.value = withDelay(1000, withTiming(mate.percent / 100, { duration: 1300, easing: Easing.out(Easing.cubic) }));
+    p.value = withDelay(1000, withTiming(mate.percent / 100, { duration: 1400, easing: EASE }));
   }, [mate.percent, p]);
   const ring = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - p.value) }));
   const pct = useCountUp(mate.percent, 1000, 1300);
   return (
     <View style={styles.solo}>
-      <Animated.View entering={ZoomIn.springify().damping(10).delay(500)} style={styles.soloRing}>
+      <Animated.View entering={appear(500)} style={styles.soloRing}>
         <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
           <Defs>
             <SvgGradient id="soloRing" x1="0" y1="0" x2="0" y2="1">
@@ -353,7 +349,7 @@ function SoloMate({ mate }: { mate: WrappedMate }) {
         </Svg>
         <Avatar mate={mate} size={RING - RING_W * 2 - 16} />
       </Animated.View>
-      <Animated.Text entering={FadeInDown.delay(900)} style={styles.soloPct}>
+      <Animated.Text entering={rise(900)} style={styles.soloPct}>
         {`${pct} %`}
       </Animated.Text>
     </View>
@@ -364,11 +360,11 @@ export function GroupSlide({ data }: { data: BookWrapped }) {
   const solo = data.mates.length === 1 ? data.mates[0] : null;
   return (
     <Centered>
-      <Animated.Text entering={FadeInDown} style={[styles.h1, accentHeadroom(34), { color: CREAM }]}>
+      <Animated.Text entering={rise()} style={[styles.h1, accentHeadroom(34), { color: CREAM }]}>
         {solo ? `${solo.name} est encore ` : 'Ton groupe est encore '}
         <Accent size={34}>dedans</Accent>
       </Animated.Text>
-      <Animated.Text entering={FadeInDown.delay(300)} style={[styles.sub, { color: CREAM, marginTop: 8 }]}>
+      <Animated.Text entering={rise(300)} style={[styles.sub, { color: CREAM, marginTop: 8 }]}>
         {solo ? 'Pas de spoil, patience' : 'Pas de spoil, iels arrivent'}
       </Animated.Text>
       {solo ? (
@@ -388,7 +384,7 @@ export function GroupSlide({ data }: { data: BookWrapped }) {
 export function ProfileSlide({ data }: { data: BookWrapped }) {
   return (
     <Centered bottom={0}>
-      <Animated.Text entering={FadeInDown} style={[styles.overline, { color: CREAM }]}>
+      <Animated.Text entering={rise()} style={[styles.overline, { color: CREAM }]}>
         Sur ce livre, t’étais
       </Animated.Text>
       <View style={styles.cardPlace}>
@@ -423,17 +419,17 @@ export function RateSlide({
     <KeyboardAvoidingView behavior="padding" style={[styles.rate, { paddingBottom: bottom + 12 }]}>
       <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} accessible={false} />
       <View style={styles.rateBody}>
-        <Animated.Text entering={FadeInDown} style={[styles.h1, accentHeadroom(40), { color: INK }]}>
+        <Animated.Text entering={rise()} style={[styles.h1, accentHeadroom(40), { color: INK }]}>
           À toi de <Accent size={40}>noter</Accent>
         </Animated.Text>
-        <Animated.View entering={FadeInDown.delay(250)} style={styles.stars}>
+        <Animated.View entering={rise(250)} style={styles.stars}>
           <RatingStars value={rating} onChange={onRating} />
           <View style={styles.rateRow}>
             <Text style={[styles.rateValue, rating === 0 && styles.rateEmpty]}>{rating > 0 ? ratingLabel(rating) : '–'}</Text>
             <Text style={styles.rateOf}>/5</Text>
           </View>
         </Animated.View>
-        <Animated.View entering={FadeInDown.delay(450)} style={styles.review}>
+        <Animated.View entering={rise(450)} style={styles.review}>
           <LinearGradient colors={['#fffdf8', '#f7efdf']} style={StyleSheet.absoluteFill} />
           <StitchBorder radius={20} inset={7} />
           <TextInput

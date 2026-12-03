@@ -95,8 +95,11 @@ export function InkStamp({
   small = false,
   big = false,
   color = colors.accent,
+  entering,
   style,
 }: {
+  /** Une autre arrivée que la chute écrasée (le récap : il se pose sans rebond) */
+  entering?: React.ComponentProps<typeof Animated.View>['entering'];
   label: string;
   /** Plus grand, pour une date en vedette (le récap de fin de livre) */
   big?: boolean;
@@ -109,12 +112,12 @@ export function InkStamp({
   angle?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { style: stamp } = useStamp({ fallAfter: delay, height: 0, grow: 0.9 });
+  const { style: stamp } = useStamp({ fallAfter: entering ? undefined : delay, height: 0, grow: 0.9 });
   // Chaque coup de tampon a son empreinte
   const [print] = useState(() => ({ ink: INK[Math.floor(Math.random() * INK.length)], flip: Math.random() < 0.5 }));
   return (
     <Animated.View style={[styles.place, { transform: [{ rotate: `${angle}deg` }] }, style]} pointerEvents="none">
-      <Animated.View style={stamp}>
+      <Animated.View style={stamp} entering={entering}>
         <MaskedView
           maskElement={
             <Image source={print.ink} style={[StyleSheet.absoluteFill, print.flip && styles.flip]} contentFit="fill" />

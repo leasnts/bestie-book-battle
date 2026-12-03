@@ -18,7 +18,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Share as ShareIcon } from 'lucide-react-native';
 import React, { useRef, useState } from 'react';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import Button3D from '../Button3D';
 import { CoverImage } from '../ui/BookCover';
 import type { BookWrapped } from '../../hooks/useBookWrapped';
@@ -29,7 +29,7 @@ import { dayRange, ratingLabel } from '../../utils/wrapped';
 import { StitchBorder } from '../ui/Stitch';
 import ProfileCard, { CARD, RED_CARD } from './ProfileCard';
 import { StaticStars } from './RatingStars';
-import { CREAM, GhostWord, INK, Logo } from './parts';
+import { CREAM, GhostWord, INK, Logo, rise } from './parts';
 
 const POSTER = { width: 360, height: 640 };
 const THUMB = 236;
@@ -234,7 +234,7 @@ export default function WrappedShare({ data, rating, bottom }: { data: BookWrapp
 
   return (
     <View style={[styles.column, { paddingBottom: bottom + 12 }]}>
-      <Animated.View entering={FadeInDown} style={styles.carousel}>
+      <Animated.View entering={rise()} style={styles.carousel}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}

@@ -23,7 +23,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
-  FadeInDown,
   interpolate,
   Keyframe,
   useAnimatedStyle,
@@ -36,7 +35,7 @@ import Svg, { Line } from 'react-native-svg';
 import { StitchBorder } from '../ui/Stitch';
 import { fonts, lowki } from '../../utils/constants';
 import { bigDayLine, type ProfileKey, type WrappedStats } from '../../utils/wrapped';
-import { CREAM, Logo, slam } from './parts';
+import { CREAM, Logo, slam, rise, EASE } from './parts';
 
 export const CARD = { width: 326, height: 470 };
 /** Le tampon dépasse de la carte en bas à droite */
@@ -64,17 +63,17 @@ const Start = createContext(500);
 const grow = (delay: number) =>
   new Keyframe({
     0: { transform: [{ scaleY: 0 }] },
-    100: { transform: [{ scaleY: 1 }] },
+    100: { transform: [{ scaleY: 1 }], easing: EASE },
   })
-    .duration(700)
+    .duration(800)
     .delay(delay);
 
 const growX = (delay: number) =>
   new Keyframe({
     0: { transform: [{ scaleX: 0 }] },
-    100: { transform: [{ scaleX: 1 }] },
+    100: { transform: [{ scaleX: 1 }], easing: EASE },
   })
-    .duration(700)
+    .duration(800)
     .delay(delay);
 
 /** Une capsule en dégradé, qui pousse depuis sa base */
@@ -122,7 +121,7 @@ function Label({ x, y, text, align = 'left', strong = false, width = 120 }: { x:
   const left = align === 'left' ? x : align === 'right' ? x - width : x - width / 2;
   return (
     <Animated.Text
-      entering={FadeIn.delay(G + 300)}
+      entering={FadeIn.duration(600).delay(G + 300).easing(EASE)}
       style={[styles.label, { left, top: y, width, textAlign: align }, strong && styles.labelStrong]}
       numberOfLines={1}
     >
@@ -134,7 +133,7 @@ function Label({ x, y, text, align = 'left', strong = false, width = 120 }: { x:
 /** Une couture horizontale : des points ronds, jamais des tirets */
 function Dots({ x, y, w, weight, color, delay }: { x: number; y: number; w: number; weight: number; color: string; delay: number }) {
   return (
-    <Animated.View entering={FadeIn.delay(delay)} style={{ position: 'absolute', left: x, top: y - weight }}>
+    <Animated.View entering={FadeIn.duration(600).delay(delay).easing(EASE)} style={{ position: 'absolute', left: x, top: y - weight }}>
       <Svg width={w} height={weight * 2}>
         <Line x1={weight} y1={weight} x2={w - weight} y2={weight} stroke={color} strokeWidth={weight} strokeLinecap="round" strokeDasharray={`0 ${weight * 2.6}`} />
       </Svg>
@@ -156,7 +155,7 @@ function Hours({ stats }: { stats: WrappedStats }) {
   const bw = step * 0.64;
   return (
     <>
-      <Animated.View entering={FadeIn.delay(G)} style={[styles.zone, { left: X0 + 16 * step - 4, width: 6 * step + 2, top: 4, height: BASE - 2 }]} />
+      <Animated.View entering={FadeIn.duration(600).delay(G).easing(EASE)} style={[styles.zone, { left: X0 + 16 * step - 4, width: 6 * step + 2, top: 4, height: BASE - 2 }]} />
       {vals.map((v, i) => {
         const h = Math.max(7, (v / max) * 100);
         return <Cap key={i} x={X0 + i * step} y={BASE - h} w={bw} h={h} hi={i >= 16} delay={G + 200 + i * 25} />;
@@ -180,7 +179,7 @@ function Sprint({ stats }: { stats: WrappedStats }) {
       {Array.from({ length: n }, (_, i) => (
         <Cap key={i} x={X0 + i * step} y={22} w={pw} h={30} hi delay={G + 200 + i * 80} />
       ))}
-      <Animated.View entering={FadeIn.delay(G + 600)} style={[styles.row, { left: X0 + n * step + 4, top: 25 }]}>
+      <Animated.View entering={FadeIn.duration(600).delay(G + 600).easing(EASE)} style={[styles.row, { left: X0 + n * step + 4, top: 25 }]}>
         <Zap size={20} color={CREAM} fill={CREAM} />
         <Text style={styles.big}>{`${stats.days} j`}</Text>
       </Animated.View>
@@ -248,7 +247,7 @@ function Calendar({ stats }: { stats: WrappedStats }) {
         return (
           <Animated.View
             key={k}
-            entering={FadeIn.delay(G + 200 + k * 40)}
+            entering={FadeIn.duration(600).delay(G + 200 + k * 40).easing(EASE)}
             style={[styles.square, { left: X0 + c * (sq + gap), top: 22 + r * (sq + 8), opacity: d.pages > 0 ? 0.55 + 0.45 * (d.pages / max) : 1 }]}
           >
             <LinearGradient colors={d.pages > 0 ? HI : LO} style={StyleSheet.absoluteFill} />
@@ -360,7 +359,7 @@ export default function ProfileCard({
   const turn = useSharedValue(flips ? 0 : 1);
   useEffect(() => {
     if (!flips) return;
-    turn.value = withDelay(flipAt, withTiming(1, { duration: FLIP, easing: Easing.bezier(0.45, 0.05, 0.2, 1) }));
+    turn.value = withDelay(flipAt, withTiming(1, { duration: FLIP, easing: Easing.bezier(0.65, 0, 0.35, 1) }));
   }, [flips, flipAt, turn]);
   // Un peu soulevée au milieu du geste, comme une carte qu'on retourne
   const backStyle = useAnimatedStyle(() => ({
@@ -373,7 +372,7 @@ export default function ProfileCard({
   return (
     <Start.Provider value={g}>
       <View style={styles.place}>
-        <Animated.View entering={FadeInDown.springify().damping(16)}>
+        <Animated.View entering={rise(0, 800)}>
           <Animated.View style={[styles.card, styles.face, frontStyle]}>
             <LinearGradient
               colors={red ? [lowki.red.light, '#6f1c2c'] : [lowki.chocolate.light, '#1f120e']}
@@ -385,13 +384,13 @@ export default function ProfileCard({
               <Graph stats={stats} />
             </View>
             <View style={styles.words}>
-              <Animated.Text entering={FadeIn.delay(g + 900).duration(500)} style={styles.name} numberOfLines={1}>
+              <Animated.Text entering={FadeIn.duration(500).delay(g + 900).easing(EASE)} style={styles.name} numberOfLines={1}>
                 {name}
               </Animated.Text>
-              <Animated.Text entering={FadeInDown.delay(g + 1200)} style={styles.about}>
+              <Animated.Text entering={rise(g + 1200)} style={styles.about}>
                 {about}
               </Animated.Text>
-              <Animated.View entering={FadeInDown.delay(g + 1600)} style={styles.mine}>
+              <Animated.View entering={rise(g + 1600)} style={styles.mine}>
                 <Text style={styles.mineLabel}>TOI</Text>
                 <Text style={styles.line}>{line}</Text>
               </Animated.View>

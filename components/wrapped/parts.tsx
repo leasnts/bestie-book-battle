@@ -6,7 +6,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Keyframe, useReducedMotion } from 'react-native-reanimated';
+import { Easing, FadeInDown, Keyframe, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Defs, FeGaussianBlur, Filter, LinearGradient as SvgGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 import { LOGO_EYES_PATH, LOGO_WORD_PATH, LOGO_WORD_RATIO, LOGO_WORD_VIEWBOX } from '../brand/logoEyesPath';
 import { fonts, lowki } from '../../utils/constants';
@@ -93,16 +93,32 @@ export function GhostWord({
   );
 }
 
-/** Le coup de tampon : il tombe gros et flou, s'écrase, rebondit, se pose */
+/**
+ * Le mouvement du récap : rien ne rebondit (Lea, 2026-12-03, « Duolingo et
+ * Opal ne font pas de bounce »). Ça arrive vite et ça ralentit jusqu'à se
+ * poser, sur une seule courbe (ease-out quint) partout.
+ */
+export const EASE = Easing.bezier(0.22, 1, 0.36, 1);
+
+/** Monte un peu et apparaît */
+export const rise = (delay = 0, duration = 700) => FadeInDown.duration(duration).delay(delay).easing(EASE).withInitialValues({ transform: [{ translateY: 18 }] });
+
+/** Apparaît en grandissant un peu, sans dépasser */
+export const appear = (delay = 0, from = 0.85, duration = 650) =>
+  new Keyframe({
+    0: { opacity: 0, transform: [{ scale: from }] },
+    100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE },
+  })
+    .duration(duration)
+    .delay(delay);
+
+/** Le coup de tampon : il descend d'un peu plus gros et se pose net, sans rebond */
 export const slam = (delay: number) =>
   new Keyframe({
-    0: { opacity: 0, transform: [{ scale: 1.9 }] },
-    45: { opacity: 1, transform: [{ scale: 1 }] },
-    58: { transform: [{ scale: 1.16 }] },
-    76: { transform: [{ scale: 0.95 }] },
-    100: { opacity: 1, transform: [{ scale: 1 }] },
+    0: { opacity: 0, transform: [{ scale: 1.6 }] },
+    100: { opacity: 1, transform: [{ scale: 1 }], easing: Easing.bezier(0.33, 1, 0.68, 1) },
   })
-    .duration(620)
+    .duration(420)
     .delay(delay);
 
 /** Le logo chapi : les yeux puis le mot, en encre `light` (crème) ou chocolat, à demi effacé */
