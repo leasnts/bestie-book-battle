@@ -19,8 +19,9 @@
 import * as Haptics from 'expo-haptics';
 import { ChevronsRight } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   Easing,
   FadeOut,
@@ -40,7 +41,7 @@ import { fonts, lowki } from '../../utils/constants';
 import type { WrappedStats } from '../../utils/wrapped';
 import { ACCENT_SCALE, accentHeadroom } from '../ui/AccentWord';
 import { LOGO_EYES_PATH } from '../brand/logoEyesPath';
-import ProfileCard, { CARD } from './ProfileCard';
+import ProfileCard, { CARD, STAMP } from './ProfileCard';
 import { EASE, INK, rise } from './parts';
 
 const PACK = { width: 350, height: 480 };
@@ -203,10 +204,28 @@ export default function CardPack({
   const gesture = Gesture.Race(pan, tap);
 
   // Tout le bloc arrive d'en bas
-  const group = useAnimatedStyle(() => ({
-    opacity: enter.value,
-    transform: [{ translateY: (1 - enter.value) * 120 }],
-  }));
+  // Fermée, la pochette (et « Glisse pour ouvrir ») se pose au milieu de la
+  // place libre entre le titre et le bas de l'écran ; en s'ouvrant, la carte
+  // regagne sa place
+  const { height: screenH } = useWindowDimensions();
+  const { bottom } = useSafeAreaInsets();
+  const dy = useSharedValue(0);
+  const stage = React.useRef<React.ComponentRef<typeof View>>(null);
+  const place = (_: LayoutChangeEvent) => {
+    stage.current?.measureInWindow((_x: number, y: number) => {
+      const block = PACK.height + STRIP + 40;
+      const top = y - 10;
+      const free = screenH - bottom - top;
+      dy.value = top + Math.max(0, (free - block) / 2) - (y + OPEN - STRIP);
+    });
+  };
+  const group = useAnimatedStyle(() => {
+    const closed = 1 - out.value;
+    return {
+      opacity: enter.value,
+      transform: [{ translateY: (1 - enter.value) * 120 + dy.value * closed }],
+    };
+  });
   const strip = useAnimatedStyle(() => ({
     opacity: 1 - tear.value,
     transform: [
@@ -224,7 +243,7 @@ export default function CardPack({
   }));
 
   return (
-    <View style={styles.stage}>
+    <View ref={stage} style={styles.stage} onLayout={place}>
       <Animated.View style={[styles.fill, group]}>
         {open && (
           <Animated.View style={[styles.card, card]}>
@@ -255,14 +274,13 @@ export default function CardPack({
             </View>
           </Animated.View>
         </GestureDetector>
+          {!open && (
+          <Animated.View entering={rise(1300)} exiting={FadeOut.duration(250)} style={styles.hint} pointerEvents="none">
+            <Text style={styles.hintText}>Glisse pour ouvrir</Text>
+            <ChevronsRight size={16} color="rgba(251,243,234,0.7)" />
+          </Animated.View>
+        )}
       </Animated.View>
-
-      {!open && (
-        <Animated.View entering={rise(1300)} exiting={FadeOut.duration(250)} style={styles.hint} pointerEvents="none">
-          <Text style={styles.hintText}>Glisse pour ouvrir</Text>
-          <ChevronsRight size={16} color="rgba(251,243,234,0.7)" />
-        </Animated.View>
-      )}
     </View>
   );
 }
@@ -270,8 +288,7 @@ export default function CardPack({
 const styles = StyleSheet.create({
   stage: {
     width: CARD.width,
-    // La pochette et « Glisse pour ouvrir » dessous
-    height: OPEN + PACK.height + 40,
+    height: STAMP.top + STAMP.size,
   },
   fill: {
     position: 'absolute',
