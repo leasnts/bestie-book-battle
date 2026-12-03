@@ -21,9 +21,21 @@ export interface WrappedProfile {
   key: ProfileKey;
   /** « La chouette » */
   name: string;
-  /** La phrase sous le nom : le chiffre qui explique le personnage */
+  /** Qui est ce personnage, en une phrase : on comprend de loin */
+  about: string;
+  /** Dans mon cas : le chiffre qui me range dans ce personnage */
   line: string;
 }
+
+/** Le portrait de chaque personnage, pareil pour tout le monde */
+export const PROFILE_ABOUT: Record<ProfileKey, string> = {
+  chouette: 'Lit quand tout le monde dort : une page, puis juste une autre',
+  chrono: 'Ouvre un livre et ne le lâche plus avant la dernière page',
+  machine: 'Avale des chapitres entiers d’une traite, rien ne l’arrête',
+  fourmi: 'Un peu chaque jour, sans jamais lâcher : la régularité, c’est son truc',
+  couette: 'Garde ses lectures pour le week-end, sous un plaid, sans réveil',
+  phenix: 'Pose le livre, l’oublie un temps, puis revient le finir d’un coup',
+};
 
 export interface WrappedStats {
   /** Du premier au dernier jour de lecture, bornes comprises */
@@ -112,13 +124,14 @@ export function wrappedStats(
   const afterPause = longestPause > 0 ? days - pauseEnd : 0;
 
   const stats = { days, readingDays, firstDay, lastDay, daily, bigDay, hours, weekdays, longestPause, afterPause, usualDays, read, unit };
-  return { ...stats, profile: pickProfile(stats, stats) };
+  const profile = pickProfile(stats, stats);
+  return { ...stats, profile: { ...profile, about: PROFILE_ABOUT[profile.key] } };
 }
 
 function pickProfile(
   s: Omit<WrappedStats, 'profile'>,
   { read, unit, usualDays }: Pick<WrappedStats, 'read' | 'unit' | 'usualDays'>,
-): WrappedProfile {
+): Omit<WrappedProfile, 'about'> {
   const share = (n: number) => Math.round((n / read) * 100);
   const night = s.hours.slice(22).reduce((a, b) => a + b, 0) + s.hours.slice(0, 4).reduce((a, b) => a + b, 0);
   const weekend = s.weekdays[5] + s.weekdays[6];

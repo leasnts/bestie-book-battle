@@ -3,10 +3,13 @@
  *
  *   ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
  *   ┆  ▁▂▃▅█▇▅▂       ┆   le graphique du personnage, en capsules
- *   ┆                  ┆
  *   ┆  La chouette     ┆   le nom
- *   ┆  73 % de tes…    ┆   le chiffre qui l'explique
+ *   ┆  Lit quand…      ┆   qui est ce personnage (pareil pour tout le monde)
+ *   ┆  TOI 73 % de…    ┆   le chiffre qui me range dedans
  *   └┄┄┄┄┄┄┄┄┄┄┄┄┄┄(◉)─┘   le tampon aquarelle, à cheval sur le bord, tombe en dernier
+ *
+ * `flipAt` : la carte arrive face cachée et se retourne (on la découvre, comme
+ * une carte qu'on tire), puis le graphique pousse et le tampon tombe.
  *
  * Carte toujours foncée (chocolat ou rouge) : le tampon à l'encre crème se lit
  * sur la carte comme sur le fond. Taille fixe (CARD), l'affiche la réduit.
@@ -14,15 +17,26 @@
 
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Moon, Zap } from 'lucide-react-native';
-import React from 'react';
+import { Zap } from 'lucide-react-native';
+import React, { createContext, useContext, useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, Keyframe } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  interpolate,
+  Keyframe,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Line } from 'react-native-svg';
 import { StitchBorder } from '../ui/Stitch';
 import { fonts, lowki } from '../../utils/constants';
 import { bigDayLine, type ProfileKey, type WrappedStats } from '../../utils/wrapped';
-import { CREAM, CREAM_FILL, slam } from './parts';
+import { CREAM, Logo, slam } from './parts';
 
 export const CARD = { width: 326, height: 470 };
 /** Le tampon dépasse de la carte en bas à droite */
@@ -44,8 +58,8 @@ const HI = [lowki.butter.light, lowki.butter.dark] as const;
 const LO = ['rgba(255,246,236,0.24)', 'rgba(255,246,236,0.15)'] as const;
 const LABEL = 'rgba(255,246,236,0.72)';
 
-/** Le graphique se dessine après la carte */
-const G = 500;
+/** Quand le graphique commence à se dessiner (après la carte, ou après qu'elle s'est retournée) */
+const Start = createContext(500);
 
 const grow = (delay: number) =>
   new Keyframe({
@@ -104,6 +118,7 @@ function Cap({
 }
 
 function Label({ x, y, text, align = 'left', strong = false, width = 120 }: { x: number; y: number; text: string; align?: 'left' | 'right' | 'center'; strong?: boolean; width?: number }) {
+  const G = useContext(Start);
   const left = align === 'left' ? x : align === 'right' ? x - width : x - width / 2;
   return (
     <Animated.Text
@@ -133,6 +148,7 @@ const W = 270;
 const BASE = 150;
 
 function Hours({ stats }: { stats: WrappedStats }) {
+  const G = useContext(Start);
   // De 6 h à 5 h : la nuit tient d'un bloc, à droite
   const vals = [...stats.hours.slice(6), ...stats.hours.slice(0, 6)];
   const max = Math.max(...vals, 1);
@@ -141,9 +157,6 @@ function Hours({ stats }: { stats: WrappedStats }) {
   return (
     <>
       <Animated.View entering={FadeIn.delay(G)} style={[styles.zone, { left: X0 + 16 * step - 4, width: 6 * step + 2, top: 4, height: BASE - 2 }]} />
-      <Animated.View entering={FadeIn.delay(G + 200)} style={{ position: 'absolute', left: X0 + 19 * step - 10, top: 14 }}>
-        <Moon size={20} color={CREAM} strokeWidth={2} />
-      </Animated.View>
       {vals.map((v, i) => {
         const h = Math.max(7, (v / max) * 100);
         return <Cap key={i} x={X0 + i * step} y={BASE - h} w={bw} h={h} hi={i >= 16} delay={G + 200 + i * 25} />;
@@ -156,6 +169,7 @@ function Hours({ stats }: { stats: WrappedStats }) {
 }
 
 function Sprint({ stats }: { stats: WrappedStats }) {
+  const G = useContext(Start);
   const n = Math.min(stats.days, 14);
   const usual = stats.usualDays ? Math.min(stats.usualDays, 14) : 0;
   const step = W / 14;
@@ -184,6 +198,7 @@ function Sprint({ stats }: { stats: WrappedStats }) {
 }
 
 function Days({ stats }: { stats: WrappedStats }) {
+  const G = useContext(Start);
   const days = stats.daily.slice(-21);
   const max = Math.max(...days.map((d) => d.pages), 1);
   const step = W / Math.max(days.length, 8);
@@ -213,6 +228,7 @@ function Days({ stats }: { stats: WrappedStats }) {
 }
 
 function Calendar({ stats }: { stats: WrappedStats }) {
+  const G = useContext(Start);
   const days = stats.daily.slice(-28);
   const max = Math.max(...days.map((d) => d.pages), 1);
   const sq = 30;
@@ -244,6 +260,7 @@ function Calendar({ stats }: { stats: WrappedStats }) {
 }
 
 function Weekdays({ stats }: { stats: WrappedStats }) {
+  const G = useContext(Start);
   const max = Math.max(...stats.weekdays, 1);
   const bw = 30;
   const gap = (W - 7 * bw) / 6;
@@ -261,6 +278,7 @@ function Weekdays({ stats }: { stats: WrappedStats }) {
 }
 
 function Comeback({ stats }: { stats: WrappedStats }) {
+  const G = useContext(Start);
   // Les jours d'avant la pause (les derniers), la pause cousue, puis la reprise
   const daily = stats.daily;
   let pauseStart = 0;
@@ -282,8 +300,6 @@ function Comeback({ stats }: { stats: WrappedStats }) {
   const gapX = X0 + before.length * 18 + 4;
   const gapW = 78;
   const startAfter = gapX + gapW + 12;
-  const lastX = startAfter + (after.length - 1) * 20 + 7;
-  const lastH = Math.max(10, (after[after.length - 1]?.pages ?? 0) * k);
   return (
     <>
       {before.map((d, i) => {
@@ -296,10 +312,6 @@ function Comeback({ stats }: { stats: WrappedStats }) {
         const h = Math.max(10, d.pages * k);
         return <Cap key={`a${i}`} x={startAfter + i * 20} y={BASE - h} w={14} h={h} hi delay={G + 900 + i * 120} />;
       })}
-      <Animated.View entering={FadeInDown.delay(G + 1500)} style={[styles.fini, { left: Math.min(lastX - 24, X0 + W - 48), top: BASE - lastH - 32 }]}>
-        <LinearGradient colors={CREAM_FILL} style={StyleSheet.absoluteFill} />
-        <Text style={styles.finiText}>fini</Text>
-      </Animated.View>
       <Label x={X0} y={BASE + 10} text="avant" />
       <Label x={X0 + W} y={BASE + 10} text={`${stats.afterPause} j pour finir`} align="right" />
     </>
@@ -315,37 +327,89 @@ const GRAPHS: Record<ProfileKey, (p: { stats: WrappedStats }) => React.ReactElem
   phenix: Comeback,
 };
 
-export default function ProfileCard({ stats, stampDelay = 2500 }: { stats: WrappedStats; stampDelay?: number }) {
-  const { key, name, line } = stats.profile;
+/** Le dos de la carte : chocolat cousu, le logo au milieu */
+function CardBack() {
+  return (
+    <View style={[styles.card, styles.back]}>
+      <LinearGradient colors={[lowki.chocolate.light, '#1f120e']} style={StyleSheet.absoluteFill} />
+      <StitchBorder radius={28} inset={10} color="rgba(255,246,236,0.55)" />
+      <StitchBorder radius={20} inset={22} color="rgba(255,246,236,0.3)" />
+      <Logo height={44} />
+    </View>
+  );
+}
+
+export default function ProfileCard({
+  stats,
+  stampDelay,
+  flipAt,
+}: {
+  stats: WrappedStats;
+  /** Quand le tampon tombe ; par défaut, une fois la carte remplie */
+  stampDelay?: number;
+  /** La carte arrive face cachée et se retourne à ce moment (ms) */
+  flipAt?: number;
+}) {
+  const { key, name, about, line } = stats.profile;
   const Graph = GRAPHS[key];
   const red = RED_CARD.includes(key);
+  const reduced = useReducedMotion();
+  const flips = flipAt !== undefined && !reduced;
+  const FLIP = 750;
+  const g = flips ? flipAt + FLIP - 150 : 500;
+  const turn = useSharedValue(flips ? 0 : 1);
+  useEffect(() => {
+    if (!flips) return;
+    turn.value = withDelay(flipAt, withTiming(1, { duration: FLIP, easing: Easing.bezier(0.45, 0.05, 0.2, 1) }));
+  }, [flips, flipAt, turn]);
+  // Un peu soulevée au milieu du geste, comme une carte qu'on retourne
+  const backStyle = useAnimatedStyle(() => ({
+    transform: [{ perspective: 1200 }, { rotateY: `${turn.value * 180}deg` }, { scale: interpolate(turn.value, [0, 0.5, 1], [1, 1.08, 1]) }],
+  }));
+  const frontStyle = useAnimatedStyle(() => ({
+    transform: [{ perspective: 1200 }, { rotateY: `${turn.value * 180 - 180}deg` }, { scale: interpolate(turn.value, [0, 0.5, 1], [1, 1.08, 1]) }],
+  }));
+
   return (
-    <View style={styles.place}>
-      <Animated.View entering={FadeInDown.springify().damping(16)} style={styles.card}>
-        <LinearGradient
-          colors={red ? [lowki.red.light, '#6f1c2c'] : [lowki.chocolate.light, '#1f120e']}
-          style={StyleSheet.absoluteFill}
-        />
-        <LinearGradient colors={['rgba(40,14,16,0)', 'rgba(40,14,16,0.4)']} style={StyleSheet.absoluteFill} />
-        <StitchBorder radius={28} inset={10} color="rgba(255,246,236,0.55)" />
-        <View style={styles.graph}>
-          <Graph stats={stats} />
-        </View>
-        <View style={styles.words}>
-          <Animated.Text entering={FadeIn.delay(1500).duration(600)} style={styles.name} numberOfLines={1}>
-            {name}
-          </Animated.Text>
-          <Animated.Text entering={FadeInDown.delay(1900)} style={styles.line}>
-            {line}
-          </Animated.Text>
-        </View>
-      </Animated.View>
-      <View style={styles.stamp} pointerEvents="none">
-        <Animated.View entering={slam(stampDelay)}>
-          <Image source={STAMPS[key]} style={styles.stampImage} contentFit="contain" accessibilityLabel={`Tampon : ${name}`} />
+    <Start.Provider value={g}>
+      <View style={styles.place}>
+        <Animated.View entering={FadeInDown.springify().damping(16)}>
+          <Animated.View style={[styles.card, styles.face, frontStyle]}>
+            <LinearGradient
+              colors={red ? [lowki.red.light, '#6f1c2c'] : [lowki.chocolate.light, '#1f120e']}
+              style={StyleSheet.absoluteFill}
+            />
+            <LinearGradient colors={['rgba(40,14,16,0)', 'rgba(40,14,16,0.4)']} style={StyleSheet.absoluteFill} />
+            <StitchBorder radius={28} inset={10} color="rgba(255,246,236,0.55)" />
+            <View style={styles.graph}>
+              <Graph stats={stats} />
+            </View>
+            <View style={styles.words}>
+              <Animated.Text entering={FadeIn.delay(g + 900).duration(500)} style={styles.name} numberOfLines={1}>
+                {name}
+              </Animated.Text>
+              <Animated.Text entering={FadeInDown.delay(g + 1200)} style={styles.about}>
+                {about}
+              </Animated.Text>
+              <Animated.View entering={FadeInDown.delay(g + 1600)} style={styles.mine}>
+                <Text style={styles.mineLabel}>TOI</Text>
+                <Text style={styles.line}>{line}</Text>
+              </Animated.View>
+            </View>
+          </Animated.View>
+          {flips && (
+            <Animated.View style={[styles.backPlace, styles.face, backStyle]} pointerEvents="none">
+              <CardBack />
+            </Animated.View>
+          )}
         </Animated.View>
+        <View style={styles.stamp} pointerEvents="none">
+          <Animated.View entering={slam(stampDelay ?? g + 2200)}>
+            <Image source={STAMPS[key]} style={styles.stampImage} contentFit="contain" accessibilityLabel={`Tampon : ${name}`} />
+          </Animated.View>
+        </View>
       </View>
-    </View>
+    </Start.Provider>
   );
 }
 
@@ -361,19 +425,51 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     boxShadow: '0 24px 50px rgba(0,0,0,0.4)',
   },
+  face: {
+    backfaceVisibility: 'hidden',
+  },
+  back: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backPlace: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+  },
   graph: {
     position: 'absolute',
     left: 0,
     right: 0,
-    top: 52,
-    height: 190,
+    top: 40,
+    height: 180,
   },
   words: {
     position: 'absolute',
     left: 28,
     right: 28,
-    top: 262,
-    gap: 8,
+    top: 226,
+    gap: 10,
+  },
+  about: {
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 21,
+    color: 'rgba(255,246,236,0.82)',
+  },
+  mine: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 4,
+    paddingRight: 70,
+  },
+  mineLabel: {
+    fontFamily: fonts.bodyExtraBold,
+    fontSize: 11,
+    letterSpacing: 1.4,
+    color: lowki.butter.light,
+    marginTop: 3,
   },
   name: {
     fontFamily: fonts.display,
@@ -383,9 +479,10 @@ const styles = StyleSheet.create({
     color: CREAM,
   },
   line: {
-    fontFamily: fonts.body,
+    flex: 1,
+    fontFamily: fonts.bodyBold,
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 21,
     color: CREAM,
   },
   stamp: {
@@ -432,19 +529,5 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 9,
     overflow: 'hidden',
-  },
-  fini: {
-    position: 'absolute',
-    width: 48,
-    height: 24,
-    borderRadius: 12,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  finiText: {
-    fontFamily: fonts.bodyExtraBold,
-    fontSize: 12,
-    color: '#482b24',
   },
 });

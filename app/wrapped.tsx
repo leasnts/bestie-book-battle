@@ -13,6 +13,7 @@
  * de carnet ; tout le groupe a fini → pas de groupe.
  */
 
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { RefreshCw, X } from 'lucide-react-native';
@@ -23,7 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlassButton from '../components/ui/GlassButton';
 import { CoverImage } from '../components/ui/BookCover';
 import { RED_CARD } from '../components/wrapped/ProfileCard';
-import { BG, CREAM, CREAM_FILL, INK } from '../components/wrapped/parts';
+import { BG, CREAM, CREAM_FILL, INK, WASH } from '../components/wrapped/parts';
 import {
   BigDaySlide,
   DaysSlide,
@@ -47,24 +48,27 @@ type SlideId = 'fin' | 'jours' | 'jour' | 'carnet' | 'groupe' | 'profil' | 'note
 interface Slide {
   id: SlideId;
   bg: readonly [string, string];
+  /** L'aquarelle de l'onboarding par-dessus le dégradé */
+  wash?: boolean;
   dark: boolean;
   /** Durée avant la suivante ; absente = on attend un geste (noter, partager) */
   dur?: number;
 }
 
 function slidesOf(data: BookWrapped): Slide[] {
-  const list: Slide[] = [{ id: 'fin', bg: BG.chocolate, dark: true, dur: 3800 }];
+  // Jamais de fond blanc : rouge, chocolat, beurre, l'aquarelle (Lea, 2026-12-03)
+  const list: Slide[] = [{ id: 'fin', bg: BG.red, wash: true, dark: true, dur: 4500 }];
   if (data.stats) {
-    list.push({ id: 'jours', bg: BG.paper, dark: false, dur: 4800 });
+    list.push({ id: 'jours', bg: BG.butter, dark: false, dur: 5000 });
     list.push({ id: 'jour', bg: BG.red, dark: true, dur: 6000 });
   }
-  if (data.notes.count > 0) list.push({ id: 'carnet', bg: BG.paper, dark: false, dur: 5500 });
-  if (data.mates.length > 0) list.push({ id: 'groupe', bg: BG.chocolate, dark: true, dur: 4800 });
+  if (data.notes.count > 0) list.push({ id: 'carnet', bg: BG.chocolate, dark: true, dur: 6000 });
+  if (data.mates.length > 0) list.push({ id: 'groupe', bg: BG.red, dark: true, dur: 5000 });
   if (data.stats) {
     const red = RED_CARD.includes(data.stats.profile.key);
-    list.push({ id: 'profil', bg: red ? BG.chocolate : BG.red, dark: true, dur: 6500 });
+    list.push({ id: 'profil', bg: red ? BG.chocolate : BG.red, dark: true, dur: 8000 });
   }
-  list.push({ id: 'note', bg: BG.paper, dark: false });
+  list.push({ id: 'note', bg: BG.butter, dark: false });
   list.push({ id: 'partage', bg: BG.chocolate, dark: true });
   return list;
 }
@@ -214,6 +218,7 @@ export default function WrappedScreen() {
     <View style={styles.screen}>
       <Animated.View key={`bg-${slide.id}`} entering={FadeIn.duration(350)} style={StyleSheet.absoluteFill}>
         <LinearGradient colors={slide.bg} style={StyleSheet.absoluteFill} />
+        {slide.wash && <Image source={WASH} style={StyleSheet.absoluteFill} contentFit="cover" />}
       </Animated.View>
 
       {/* Toucher à gauche : la précédente ; ailleurs : la suivante */}
@@ -241,9 +246,10 @@ export default function WrappedScreen() {
               onLater={() => go(index + 1)}
               onSave={save}
               saving={saving}
+              bottom={insets.bottom}
             />
           )}
-          {slide.id === 'partage' && <WrappedShare data={data} rating={rating} />}
+          {slide.id === 'partage' && <WrappedShare data={data} rating={rating} bottom={insets.bottom} />}
         </View>
       </View>
 

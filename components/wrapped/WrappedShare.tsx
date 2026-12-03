@@ -4,6 +4,8 @@
  * par la croix.
  *
  * - Ma fiche : la couverture, ma note, mes chiffres, sur la couleur de la couverture
+ * - Le chiffre : « Lu en 12 jours » en géant, la couverture glissée dessous
+ * - La fiche de lecture : une carte cousue, ma note et quatre chiffres
  * - Mon profil : la carte du personnage et son tampon
  * - Sans fond : les mêmes infos sur du transparent, pour les poser sur sa
  *   propre photo dans Instagram
@@ -23,10 +25,11 @@ import type { BookWrapped } from '../../hooks/useBookWrapped';
 import { fonts, lowki } from '../../utils/constants';
 import { FALLBACK_PALETTE } from '../../utils/coverPalette';
 import { nudge } from '../../utils/notice';
-import { ratingLabel } from '../../utils/wrapped';
+import { dayRange, ratingLabel } from '../../utils/wrapped';
+import { StitchBorder } from '../ui/Stitch';
 import ProfileCard, { CARD, RED_CARD } from './ProfileCard';
 import { StaticStars } from './RatingStars';
-import { CREAM, Logo } from './parts';
+import { CREAM, GhostWord, INK, Logo } from './parts';
 
 const POSTER = { width: 360, height: 640 };
 const THUMB = 236;
@@ -82,6 +85,103 @@ function Fiche({ data, rating, clear = false }: { data: BookWrapped; rating: num
   );
 }
 
+/** B · Le chiffre géant : « Lu en 12 jours », la couverture glissée sous le chiffre */
+function BigNumberPoster({ data, rating }: { data: BookWrapped; rating: number }) {
+  const tint = data.book.cover_palette?.[0] ?? FALLBACK_PALETTE[0];
+  const s = data.stats!;
+  const bits: string[] = [];
+  if (data.unit === 'pages') bits.push(`${s.bigDay.pages} p. en un jour`);
+  if (data.notes.count > 0) bits.push(`${data.notes.count} note${data.notes.count > 1 ? 's' : ''}`);
+  return (
+    <View style={styles.poster}>
+      <LinearGradient colors={['#f8f1e6', '#e9dccb']} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={[tint, 'rgba(255,255,255,0)']} locations={[0, 0.5]} style={[StyleSheet.absoluteFill, { opacity: 0.45 }]} />
+      <Text style={styles.bigKicker}>Lu en</Text>
+      <Text style={styles.bigNumber} numberOfLines={1} adjustsFontSizeToFit>
+        {s.days}
+      </Text>
+      <GhostWord word={s.days > 1 ? 'jours' : 'jour'} size={90} color={INK} style={{ left: 70, top: 236 }} />
+      {data.cover && (
+        <View style={styles.bigCover}>
+          <CoverImage uri={data.cover} style={styles.bigCoverImage} />
+        </View>
+      )}
+      <View style={styles.bigBody}>
+        <Text style={styles.bigTitle} numberOfLines={2}>
+          {data.book.book_title}
+        </Text>
+        <Text style={styles.bigAuthor} numberOfLines={1}>
+          {[data.book.book_author, dayRange(s.firstDay, s.lastDay)].filter(Boolean).join(' · ')}
+        </Text>
+        {rating > 0 && (
+          <View style={styles.bigRating}>
+            <StaticStars value={rating} size={22} id="pb" />
+            <Text style={styles.bigRate}>{ratingLabel(rating)}</Text>
+          </View>
+        )}
+        {bits.length > 0 && <Text style={styles.bigStats}>{bits.join('   ')}</Text>}
+      </View>
+      <View style={styles.logoLeft}>
+        <Logo height={20} light={false} />
+      </View>
+    </View>
+  );
+}
+
+/** C · La fiche de lecture : une carte cousue sur le chocolat, ma note et mes chiffres */
+function CardPoster({ data, rating }: { data: BookWrapped; rating: number }) {
+  const s = data.stats;
+  const cells: [string, string, string][] = [];
+  if (s) cells.push([String(s.days), 'j', dayRange(s.firstDay, s.lastDay)]);
+  if (s) cells.push([String(s.bigDay.pages), data.unit === 'pages' ? '' : '%', data.unit === 'pages' ? 'pages en un jour' : 'du livre en un jour']);
+  if (data.notes.count > 0) cells.push([String(data.notes.count), '', 'notes au carnet']);
+  if (s) cells.push([String(s.readingDays), '', 'jours de lecture']);
+  return (
+    <View style={styles.poster}>
+      <LinearGradient colors={[lowki.chocolate.light, '#2e1b16']} style={StyleSheet.absoluteFill} />
+      <View style={styles.sheet}>
+        <LinearGradient colors={['#fffaf3', '#efe4d4']} style={StyleSheet.absoluteFill} />
+        <StitchBorder radius={24} inset={9} />
+        <View style={styles.sheetHead}>
+          {data.cover && <CoverImage uri={data.cover} style={styles.sheetCover} />}
+          <View style={styles.sheetTitleBox}>
+            <Text style={styles.sheetTitle} numberOfLines={3}>
+              {data.book.book_title}
+            </Text>
+            {!!data.book.book_author && (
+              <Text style={styles.sheetAuthor} numberOfLines={1}>
+                {data.book.book_author}
+              </Text>
+            )}
+          </View>
+        </View>
+        {rating > 0 && (
+          <View style={styles.sheetRating}>
+            <StaticStars value={rating} size={24} id="pc2" />
+            <Text style={styles.sheetRate}>{ratingLabel(rating)}</Text>
+          </View>
+        )}
+        <View style={styles.sheetGrid}>
+          {cells.slice(0, 4).map(([n, u, label]) => (
+            <View key={label} style={styles.sheetCell}>
+              <Text style={styles.sheetNumber}>
+                {n}
+                {!!u && <Text style={styles.sheetUnit}>{` ${u}`}</Text>}
+              </Text>
+              <Text style={styles.sheetLabel} numberOfLines={2}>
+                {label}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <View style={styles.logo}>
+        <Logo height={20} />
+      </View>
+    </View>
+  );
+}
+
 function ProfilePoster({ data }: { data: BookWrapped }) {
   const tint = data.book.cover_palette?.[0] ?? FALLBACK_PALETTE[0];
   const red = data.stats && RED_CARD.includes(data.stats.profile.key);
@@ -104,9 +204,11 @@ function ProfilePoster({ data }: { data: BookWrapped }) {
   );
 }
 
-export default function WrappedShare({ data, rating }: { data: BookWrapped; rating: number }) {
+export default function WrappedShare({ data, rating, bottom }: { data: BookWrapped; rating: number; bottom: number }) {
   const posters = [
     { key: 'fiche', label: 'Ma fiche', node: <Fiche data={data} rating={rating} />, clear: false },
+    ...(data.stats ? [{ key: 'chiffre', label: 'Le chiffre', node: <BigNumberPoster data={data} rating={rating} />, clear: false }] : []),
+    { key: 'carte', label: 'La fiche de lecture', node: <CardPoster data={data} rating={rating} />, clear: false },
     ...(data.stats ? [{ key: 'profil', label: 'Mon profil', node: <ProfilePoster data={data} />, clear: false }] : []),
     { key: 'clear', label: 'Sans fond', node: <Fiche data={data} rating={rating} clear />, clear: true },
   ];
@@ -131,7 +233,7 @@ export default function WrappedShare({ data, rating }: { data: BookWrapped; rati
   };
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View style={[styles.column, { paddingBottom: bottom + 12 }]}>
       <Animated.View entering={FadeInDown} style={styles.carousel}>
         <ScrollView
           horizontal
@@ -143,11 +245,14 @@ export default function WrappedShare({ data, rating }: { data: BookWrapped; rati
           scrollEventThrottle={32}
         >
           {posters.map((p, i) => (
-            <View key={p.key} style={[styles.thumb, p.clear ? styles.checker : styles.thumbShadow]} accessibilityLabel={p.label}>
-              {p.clear && <Checker />}
-              <View style={styles.scaled}>
-                <View ref={(r) => { refs.current[i] = r; }} collapsable={false} style={styles.capture}>
-                  {p.node}
+            // L'ombre sur une vue qui ne rogne pas, la découpe arrondie dedans
+            <View key={p.key} style={[styles.thumbOuter, !p.clear && styles.thumbShadow]} accessibilityLabel={p.label}>
+              <View style={[styles.thumb, p.clear && styles.checker]}>
+                {p.clear && <Checker />}
+                <View style={styles.scaled}>
+                  <View ref={(r) => { refs.current[i] = r; }} collapsable={false} style={styles.capture}>
+                    {p.node}
+                  </View>
                 </View>
               </View>
             </View>
@@ -187,18 +292,27 @@ function Checker() {
   );
 }
 
+const SHADOW_ROOM = 44;
+
 const styles = StyleSheet.create({
+  column: {
+    flex: 1,
+    paddingTop: 96,
+    justifyContent: 'space-between',
+  },
   carousel: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 140,
-    height: POSTER.height * SCALE + 40,
+    // De la place autour des affiches : leur ombre n'est pas coupée
+    height: POSTER.height * SCALE + SHADOW_ROOM * 2,
   },
   track: {
     paddingHorizontal: 77,
     gap: GAP,
-    paddingTop: 10,
+    paddingVertical: SHADOW_ROOM,
+  },
+  thumbOuter: {
+    width: THUMB,
+    height: POSTER.height * SCALE,
+    borderRadius: 16,
   },
   thumb: {
     width: THUMB,
@@ -207,7 +321,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   thumbShadow: {
-    boxShadow: '0 18px 40px rgba(0,0,0,0.4)',
+    boxShadow: '0 16px 32px rgba(0,0,0,0.38)',
   },
   checker: {
     backgroundColor: 'rgba(255,250,243,0.04)',
@@ -225,10 +339,7 @@ const styles = StyleSheet.create({
     height: POSTER.height,
   },
   dots: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 140 + POSTER.height * SCALE + 50,
+    marginTop: -SHADOW_ROOM + 14,
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 8,
@@ -244,10 +355,8 @@ const styles = StyleSheet.create({
     backgroundColor: CREAM,
   },
   actions: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 40,
+    paddingHorizontal: 16,
+    marginTop: 'auto',
   },
   poster: {
     width: POSTER.width,
@@ -305,6 +414,148 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: CREAM,
     opacity: 0.9,
+  },
+  bigKicker: {
+    position: 'absolute',
+    left: 28,
+    top: 52,
+    fontFamily: fonts.display,
+    fontSize: 24,
+    color: INK,
+  },
+  bigNumber: {
+    position: 'absolute',
+    left: 18,
+    right: 18,
+    top: 84,
+    fontFamily: fonts.displayHero,
+    fontSize: 190,
+    lineHeight: 200,
+    letterSpacing: -8,
+    color: INK,
+  },
+  bigCover: {
+    position: 'absolute',
+    right: 30,
+    top: 262,
+    transform: [{ rotate: '6deg' }],
+    boxShadow: '0 14px 26px rgba(46,27,22,0.35)',
+  },
+  bigCoverImage: {
+    width: 104,
+    height: 156,
+    borderRadius: 6,
+  },
+  bigBody: {
+    position: 'absolute',
+    left: 28,
+    right: 28,
+    top: 432,
+    gap: 6,
+  },
+  bigTitle: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 26,
+    color: INK,
+  },
+  bigAuthor: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 12,
+    color: '#775046',
+  },
+  bigRating: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 6,
+  },
+  bigRate: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    color: INK,
+  },
+  bigStats: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+    color: INK,
+    marginTop: 6,
+  },
+  logoLeft: {
+    position: 'absolute',
+    left: 28,
+    bottom: 30,
+  },
+  sheet: {
+    position: 'absolute',
+    left: 26,
+    right: 26,
+    top: 96,
+    borderRadius: 24,
+    overflow: 'hidden',
+    padding: 26,
+    gap: 22,
+    boxShadow: '0 20px 40px rgba(0,0,0,0.35)',
+  },
+  sheetHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  sheetCover: {
+    width: 72,
+    height: 108,
+    borderRadius: 5,
+  },
+  sheetTitleBox: {
+    flex: 1,
+    gap: 4,
+  },
+  sheetTitle: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    lineHeight: 24,
+    color: INK,
+  },
+  sheetAuthor: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 12,
+    color: '#775046',
+  },
+  sheetRating: {
+    gap: 6,
+  },
+  sheetRate: {
+    fontFamily: fonts.display,
+    fontSize: 34,
+    letterSpacing: -1,
+    color: INK,
+  },
+  sheetGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 18,
+  },
+  sheetCell: {
+    width: '50%',
+    gap: 2,
+    paddingRight: 8,
+  },
+  sheetNumber: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    letterSpacing: -0.8,
+    color: INK,
+  },
+  sheetUnit: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+    letterSpacing: 0,
+  },
+  sheetLabel: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 11,
+    color: '#775046',
   },
   logo: {
     position: 'absolute',

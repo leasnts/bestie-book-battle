@@ -16,7 +16,11 @@ export const BG = {
   chocolate: [lowki.chocolate.light, '#2e1b16'] as const,
   red: [lowki.red.light, lowki.red.dark] as const,
   paper: ['#f8f3ea', '#ebe0cf'] as const,
+  butter: [lowki.butter.light, lowki.butter.dark] as const,
 };
+
+/** L'aquarelle de l'onboarding (rouge, beurre), posée sur le rouge : la fête */
+export const WASH = require('../../assets/images/watercolor/login-wash.png');
 
 export const CREAM = '#fbf3ea';
 export const INK = '#482b24';

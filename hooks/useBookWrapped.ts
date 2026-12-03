@@ -14,6 +14,7 @@ import { getMyRating, type BookRating } from '../services/supabase/ratings';
 import { useAuthStore } from '../stores/authStore';
 import { useProjectStore } from '../stores/projectStore';
 import type { Challenge } from '../types/supabase';
+import { ANNOTATION_CATEGORIES } from '../utils/annotations';
 import { readingOf } from '../utils/library';
 import { wrappedStats, type WrappedStats } from '../utils/wrapped';
 
@@ -21,6 +22,12 @@ export interface WrappedNote {
   text: string;
   page: number | null;
   reactions: number;
+  /** Les emojis des réactions des autres, dans l'ordre */
+  emojis: string[];
+  /** La couleur de sa catégorie, comme dans le carnet */
+  color: string;
+  /** Le nom de sa catégorie (« J’adore ») */
+  category: string;
 }
 
 export interface WrappedMate {
@@ -104,7 +111,17 @@ export function useBookWrapped(challengeId: string | undefined) {
           stats,
           notes: {
             count: myNotes.length,
-            top: top && topText ? { text: topText, page: top.page ?? null, reactions: top.reactions?.length ?? 0 } : null,
+            top:
+              top && topText
+                ? {
+                    text: topText,
+                    page: top.page ?? null,
+                    reactions: top.reactions?.length ?? 0,
+                    emojis: (top.reactions ?? []).map((r) => r.emoji),
+                    color: ANNOTATION_CATEGORIES[top.category]?.color ?? ANNOTATION_CATEGORIES.a_retenir.color,
+                    category: ANNOTATION_CATEGORIES[top.category]?.label ?? 'Note',
+                  }
+                : null,
           },
           mates,
           rating,

@@ -8,6 +8,7 @@
  */
 
 import type { BookWrapped, WrappedMate } from '../hooks/useBookWrapped';
+import { ANNOTATION_CATEGORIES } from './annotations';
 import { wrappedStats, type ProfileKey, type ReadingStep } from './wrapped';
 
 export const DEMO_PROFILES: ProfileKey[] = ['chouette', 'chrono', 'machine', 'fourmi', 'couette', 'phenix'];
@@ -82,8 +83,21 @@ export function demoWrapped(base: BookWrapped, s: DemoState): BookWrapped {
   }
 
   const notes: BookWrapped['notes'][] = [
-    { count: 23, top: { text: 'Je ne m’en remettrai jamais, cette dernière page…', page: Math.round(pages * 0.8), reactions: 6 } },
-    { count: 1, top: { text: '😭', page: 112, reactions: 0 } },
+    {
+      count: 23,
+      top: {
+        text: 'Je ne m’en remettrai jamais, cette dernière page…',
+        page: Math.round(pages * 0.8),
+        reactions: 6,
+        emojis: ['😭', '❤️', '😭', '🔥', '🥹', '😭'],
+        color: ANNOTATION_CATEGORIES.larmes.color,
+        category: ANNOTATION_CATEGORIES.larmes.label,
+      },
+    },
+    {
+      count: 1,
+      top: { text: 'Il est trop drôle 💀', page: 112, reactions: 1, emojis: ['😂'], color: ANNOTATION_CATEGORIES.mdr.color, category: ANNOTATION_CATEGORIES.mdr.label },
+    },
     { count: 4, top: null },
   ];
   const mates: WrappedMate[] = [

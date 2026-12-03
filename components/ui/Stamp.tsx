@@ -93,9 +93,15 @@ export function InkStamp({
   delay,
   angle = -10,
   small = false,
+  big = false,
+  color = colors.accent,
   style,
 }: {
   label: string;
+  /** Plus grand, pour une date en vedette (le récap de fin de livre) */
+  big?: boolean;
+  /** L'encre : rouge par défaut, crème sur un fond rouge */
+  color?: string;
   /** Plus petit, pour se poser dans un coin */
   small?: boolean;
   delay: number;
@@ -114,8 +120,8 @@ export function InkStamp({
             <Image source={print.ink} style={[StyleSheet.absoluteFill, print.flip && styles.flip]} contentFit="fill" />
           }
         >
-          <View style={[styles.frame, small && styles.frameSmall]}>
-            <Text style={[styles.label, small && styles.small]}>{label}</Text>
+          <View style={[styles.frame, small && styles.frameSmall, big && styles.frameBig, { borderColor: color }]}>
+            <Text style={[styles.label, small && styles.small, big && styles.big, { color }]}>{label}</Text>
           </View>
         </MaskedView>
       </Animated.View>
@@ -140,6 +146,16 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     paddingHorizontal: 8,
     paddingVertical: 3,
+  },
+  frameBig: {
+    borderWidth: 3.5,
+    borderRadius: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  big: {
+    fontSize: 24,
+    letterSpacing: 2,
   },
   /** Le mot du petit tampon */
   small: {
