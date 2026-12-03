@@ -13,7 +13,7 @@
  *
  * Tout glisse et se pose, sans rebond (EASE). Une seule chorégraphie après
  * l'ouverture : la bande s'envole → la carte monte hors de la pochette →
- * la pochette tombe → la carte se retourne (ProfileCard, flipAt).
+ * la pochette tombe → la carte se retourne (CollectibleCard, flipAt).
  */
 
 import * as Haptics from 'expo-haptics';
@@ -38,11 +38,12 @@ import Animated, {
 import Svg, { ClipPath, Defs, FeGaussianBlur, Filter, G, Line, LinearGradient as SvgGradient, Path, Rect, Stop } from 'react-native-svg';
 import { buzz } from '../../utils/feel';
 import { fonts, lowki } from '../../utils/constants';
-import type { WrappedStats } from '../../utils/wrapped';
 import { StitchBorder } from '../ui/Stitch';
 import { ACCENT_SCALE, accentHeadroom } from '../ui/AccentWord';
 import { LOGO_EYES_PATH } from '../brand/logoEyesPath';
-import ProfileCard, { CARD, STAMP } from './ProfileCard';
+import CollectibleCard, { CARD, STAMP } from '../cards/CollectibleCard';
+import { profileBack, profileCard, profileFront } from '../../utils/cards';
+import type { BookWrapped } from '../../hooks/useBookWrapped';
 import { EASE, INK, rise } from './parts';
 
 const PACK = { width: 350, height: 480 };
@@ -155,13 +156,8 @@ function Shadow() {
   );
 }
 
-export default function CardPack({
-  stats,
-  onOpen,
-}: {
-  stats: WrappedStats;
-  onOpen?: () => void;
-}) {
+export default function CardPack({ data, onOpen }: { data: BookWrapped; onOpen?: () => void }) {
+  const stats = data.stats!;
   const [open, setOpen] = useState(false);
   /** La bande qu'on tire du doigt, 0 → 1 */
   const pull = useSharedValue(0);
@@ -251,7 +247,15 @@ export default function CardPack({
       <Animated.View style={[styles.fill, group]}>
         {open && (
           <Animated.View style={[styles.card, card]}>
-            <ProfileCard stats={stats} flipAt={FLIP_AFTER_OPEN} still />
+            <CollectibleCard
+              card={profileCard(stats.profile.key)}
+              stats={profileFront(stats)}
+              backStats={profileBack(stats)}
+              book={{ cover: data.cover, title: data.book.book_title, author: data.book.book_author }}
+              edition={String(stats.lastDay.getFullYear())}
+              flipAt={FLIP_AFTER_OPEN}
+              still
+            />
           </Animated.View>
         )}
 

@@ -59,6 +59,22 @@ export interface WrappedStats {
   usualDays: number | null;
   /** Ce que j'ai lu en tout, pour la moyenne par jour */
   read: number;
+  /** Combien de fois j'ai enregistré ma page (une séance de lecture) */
+  sessions: number;
+  /** Le plus gros bond d'une seule séance */
+  bigSession: number;
+  /** La plus longue série de jours lus d'affilée */
+  longestStreak: number;
+  /** L'heure où j'ai lu le plus de pages (0 à 23) */
+  peakHour: number;
+  /** Les nuits (22 h → 4 h, comptées au soir) où j'ai lu, et la plus grosse */
+  nights: number;
+  bigNight: number;
+  /** Les week-ends où j'ai lu au moins une page */
+  weekends: number;
+  /** Le phénix : lu avant la pause, et le jour du retour */
+  beforePause: number;
+  comeback: Date | null;
   unit: 'pages' | '%';
   profile: WrappedProfile;
 }
@@ -123,7 +139,55 @@ export function wrappedStats(
   });
   const afterPause = longestPause > 0 ? days - pauseEnd : 0;
 
-  const stats = { days, readingDays, firstDay, lastDay, daily, bigDay, hours, weekdays, longestPause, afterPause, usualDays, read, unit };
+  const sessions = real.length;
+  const bigSession = Math.max(...real.map((r) => r.pages));
+  let longestStreak = 0;
+  let run = 0;
+  for (const pages of perDay) {
+    run = pages > 0 ? run + 1 : 0;
+    longestStreak = Math.max(longestStreak, run);
+  }
+  const peakHour = hours.indexOf(Math.max(...hours));
+  // Une nuit compte pour le soir où elle commence : 1 h du matin, c'est encore la veille
+  const perNight = new Map<number, number>();
+  for (const r of real) {
+    const h = r.at.getHours();
+    if (h < 22 && h >= 4) continue;
+    const evening = startOfDay(new Date(r.at.getTime() - (h < 4 ? DAY : 0))).getTime();
+    perNight.set(evening, (perNight.get(evening) ?? 0) + r.pages);
+  }
+  const weekendSet = new Set<number>();
+  for (const r of real) {
+    const w = weekday(r.at);
+    if (w >= 5) weekendSet.add(startOfDay(new Date(r.at.getTime() - (w - 5) * DAY)).getTime());
+  }
+  const beforePause = longestPause > 0 ? perDay.slice(0, pauseEnd).reduce((a, b) => a + b, 0) : 0;
+  const comeback = longestPause > 0 ? new Date(firstDay.getTime() + pauseEnd * DAY) : null;
+
+  const stats = {
+    days,
+    readingDays,
+    firstDay,
+    lastDay,
+    daily,
+    bigDay,
+    hours,
+    weekdays,
+    longestPause,
+    afterPause,
+    usualDays,
+    read,
+    unit,
+    sessions,
+    bigSession,
+    longestStreak,
+    peakHour,
+    nights: perNight.size,
+    bigNight: Math.max(0, ...perNight.values()),
+    weekends: weekendSet.size,
+    beforePause,
+    comeback,
+  };
   const profile = pickProfile(stats, stats);
   return { ...stats, profile: { ...profile, about: PROFILE_ABOUT[profile.key] } };
 }
@@ -150,7 +214,11 @@ function pickProfile(
     };
   }
   if (share(night) >= 50) {
-    return { key: 'chouette', name: 'La chouette', line: `${share(night)} % de tes pages entre 22 h et 4 h` };
+    return {
+      key: 'chouette',
+      name: 'La chouette',
+      line: `${share(night)} % de tes pages entre 22 h et 4 h`,
+    };
   }
   if (s.days <= 5 || (usualDays && s.days * 2 <= usualDays)) {
     const faster = usualDays ? Math.round(usualDays / s.days) : 0;
@@ -164,10 +232,18 @@ function pickProfile(
     };
   }
   if (bigDays >= 2) {
-    return { key: 'machine', name: 'La machine', line: `${bigDays} jours à plus de ${bigLine} ${unitWord}` };
+    return {
+      key: 'machine',
+      name: 'La machine',
+      line: `${bigDays} jours à plus de ${bigLine} ${unitWord}`,
+    };
   }
   if (s.days >= 7 && share(weekend) >= 60) {
-    return { key: 'couette', name: 'La couette', line: `${share(weekend)} % de tes pages le samedi et le dimanche` };
+    return {
+      key: 'couette',
+      name: 'La couette',
+      line: `${share(weekend)} % de tes pages le samedi et le dimanche`,
+    };
   }
   return {
     key: 'fourmi',
@@ -178,6 +254,11 @@ function pickProfile(
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const WEEKDAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
+/** « 16 nov. » */
+export function shortDate(date: Date) {
+  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+}
 
 /** « Dimanche 23 » */
 export function dayName(date: Date) {
