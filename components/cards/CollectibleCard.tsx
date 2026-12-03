@@ -152,7 +152,7 @@ function Spine({ card, side, edition }: { card: CollectibleCardData; side: Side;
   const tabLen = TAB - 70;
   const stripTop = TAB + STEP + 14;
   // S'arrête avant le coin du bas, où se pose le tampon
-  const stripLen = CARD.height - stripTop - 64;
+  const stripLen = 150;
   const { lead, accent } = card.series.spine;
   return (
     <>
@@ -183,7 +183,7 @@ function Spine({ card, side, edition }: { card: CollectibleCardData; side: Side;
         <Text style={styles.stripText}>{cardNumber(card)}</Text>
         {!!edition && (
           <>
-            <Dots width={28} color="rgba(72,43,36,0.45)" />
+            <Dots width={20} color="rgba(72,43,36,0.45)" />
             <Text style={styles.stripText}>{edition}</Text>
           </>
         )}
@@ -289,7 +289,8 @@ export function StatBlock({ stat, size = 30 }: { stat: CardStat; size?: number }
   return (
     <View style={styles.stat}>
       <Text style={styles.statLabel} numberOfLines={2}>
-        {keepLinesTogether(stat.label.toUpperCase())}
+        {/* Jamais de coupure au trait d'union (« WEEK-END ») */}
+        {keepLinesTogether(stat.label.toUpperCase()).replace(/-/g, '-\u2060')}
       </Text>
       <Text style={[styles.statValue, { fontSize: size, lineHeight: size * 1.15 }]} numberOfLines={1} adjustsFontSizeToFit>
         {stat.value}
