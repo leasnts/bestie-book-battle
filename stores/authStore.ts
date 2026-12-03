@@ -25,7 +25,9 @@ import {
 } from '../services/supabase/auth';
 import { supabase } from '../supabaseConfig';
 import { withTimeout } from '../utils/withTimeout';
+import { useAnnotationStore } from './annotationStore';
 import { useClubStore } from './clubStore';
+import { useGoalStore } from './goalStore';
 import { useExploreStore } from './exploreStore';
 import { useProjectStore } from './projectStore';
 import { useProgressStore } from './progressStore';
@@ -201,6 +203,8 @@ export const useAuthStore = create<AuthStore>()(
       useClubStore.getState().reset();
       useExploreStore.getState().reset();
       useProgressStore.getState().clearProgress();
+      useGoalStore.getState().reset();
+      useAnnotationStore.getState().reset();
       set({ user: null, pendingUserData: null, isLoading: false, error: null });
     };
 
@@ -236,6 +240,8 @@ export const useAuthStore = create<AuthStore>()(
       useClubStore.getState().reset();
       useExploreStore.getState().reset();
       useProgressStore.getState().clearProgress();
+      useGoalStore.getState().reset();
+      useAnnotationStore.getState().reset();
       set({ user: null, pendingUserData: null, isLoading: false, error: null });
     } catch (error: any) {
       set({ error: error.message, isLoading: false });

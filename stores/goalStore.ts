@@ -23,9 +23,22 @@ import {
   updateGoal,
   deleteGoal,
 } from '../services/supabase/database';
+import { useProjectStore } from './projectStore';
+
+/** Les caps d'un livre */
+interface GoalsOfBook {
+  primaryGoal: ChallengeGoal | null;
+  secondaryGoal: ChallengeGoal | null;
+  history: ChallengeGoal[];
+}
+const NO_GOALS: GoalsOfBook = { primaryGoal: null, secondaryGoal: null, history: [] };
 
 interface GoalStore {
   // ═══ État ═══
+  /** Le livre dont les caps sont affichés */
+  challengeId: string | null;
+  /** Les caps de chaque livre déjà vu, pour changer de livre sans attendre */
+  byChallenge: Record<string, GoalsOfBook>;
   /** L'objectif principal actif (deadline finale du livre) */
   primaryGoal: ChallengeGoal | null;
   /** L'objectif secondaire actif (objectif temporaire/hebdomadaire) */
@@ -52,6 +65,8 @@ interface GoalStore {
 
 export const useGoalStore = create<GoalStore>((set, get) => ({
   // ═══ État initial ═══
+  challengeId: null,
+  byChallenge: {},
   primaryGoal: null,
   secondaryGoal: null,
   history: [],
@@ -65,11 +80,11 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const goals = await getActiveGoals(challengeId);
-      set({
+      putGoals(challengeId, {
         primaryGoal: goals.find((g) => g.type === 'primary') || null,
         secondaryGoal: goals.find((g) => g.type === 'secondary') || null,
-        isLoading: false,
       });
+      set({ isLoading: false });
     } catch (error: any) {
       set({ error: error.message, isLoading: false });
     }
@@ -78,8 +93,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
   // ═══ Charger l'historique ═══
   loadGoalHistory: async (challengeId: string) => {
     try {
-      const history = await getGoalHistory(challengeId);
-      set({ history });
+      putGoals(challengeId, { history: await getGoalHistory(challengeId) });
     } catch (error: any) {
       set({ error: error.message });
     }
@@ -157,6 +171,8 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
   // ═══ Reset ═══
   reset: () => {
     set({
+      challengeId: null,
+      byChallenge: {},
       primaryGoal: null,
       secondaryGoal: null,
       history: [],
@@ -165,3 +181,33 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
     });
   },
 }));
+
+/**
+ * Range les caps d'un livre ; ils ne s'affichent que si c'est toujours le
+ * livre de l'accueil (une réponse lente d'un livre quitté n'écrase rien).
+ */
+function putGoals(challengeId: string, patch: Partial<GoalsOfBook>) {
+  const activeId = useProjectStore.getState().activeChallenge?.id ?? challengeId;
+  useGoalStore.setState((state) => {
+    const book = { ...(state.byChallenge[challengeId] ?? NO_GOALS), ...patch };
+    const byChallenge = { ...state.byChallenge, [challengeId]: book };
+    return activeId === challengeId ? { byChallenge, challengeId, ...book } : { byChallenge };
+  });
+}
+
+// Ce qu'on modifie (ajout, retrait d'un cap) reste rangé avec son livre
+useGoalStore.subscribe((state, prev) => {
+  const { challengeId, primaryGoal, secondaryGoal, history } = state;
+  if (!challengeId || challengeId !== prev.challengeId) return;
+  if (primaryGoal === prev.primaryGoal && secondaryGoal === prev.secondaryGoal && history === prev.history) return;
+  useGoalStore.setState({
+    byChallenge: { ...state.byChallenge, [challengeId]: { primaryGoal, secondaryGoal, history } },
+  });
+});
+
+// Changer de livre : ses caps connus, sinon aucun (jamais ceux du livre d'avant)
+useProjectStore.subscribe((state, prev) => {
+  const id = state.activeChallenge?.id;
+  if (!id || id === prev.activeChallenge?.id) return;
+  useGoalStore.setState((goals) => ({ challengeId: id, ...(goals.byChallenge[id] ?? NO_GOALS) }));
+});
