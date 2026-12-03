@@ -302,7 +302,8 @@ function Twinkle({ x, y, size, delay }: { x: number; y: number; size: number; de
 /** La carte sur une de ses faces : la tranche dessous, le fond par-dessus */
 function Shell({ card, side, edition, sheen, children }: { card: CollectibleCardData; side: Side; edition?: string; sheen: boolean; children: React.ReactNode }) {
   return (
-    <View style={[styles.card, side === 'right' && { borderTopLeftRadius: CORNER }]}>
+    // Le coin suit la carte quand on la retourne : en haut à gauche de face, en haut à droite de dos
+    <View style={[styles.card, side === 'right' ? { borderTopLeftRadius: CORNER } : { borderTopRightRadius: CORNER }]}>
       <LinearGradient colors={card.look.spine} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <Body card={card} side={side} />
       <Spine card={card} side={side} edition={edition} />
@@ -315,7 +316,7 @@ function Shell({ card, side, edition, sheen, children }: { card: CollectibleCard
 /** Le dos d'avant la découverte : les yeux de chapi, pareil pour toutes */
 function Closed() {
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { borderTopRightRadius: CORNER }]}>
       <LinearGradient colors={['#F5E6A8', '#E3A4A9', '#FBF3EA', lowki.beige.light]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={styles.closedInner}>
         <LinearGradient colors={[lowki.chocolate.light, '#2a1813', '#1f120e']} style={StyleSheet.absoluteFill} />
@@ -552,6 +553,7 @@ const styles = StyleSheet.create({
     top: 7,
     bottom: 7,
     borderRadius: RADIUS - 7,
+    borderTopRightRadius: CORNER - 7,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -639,7 +641,8 @@ const styles = StyleSheet.create({
   back: {
     position: 'absolute',
     left: WIDE + 18,
-    right: PAD,
+    // Le coin arrondi mord en haut à droite : un peu plus d'air de ce côté
+    right: PAD + 6,
     top: 0,
     bottom: 0,
     paddingTop: 28,
