@@ -66,6 +66,9 @@ const NARROW = 34;
 const TAB = 236;
 const STEP = 40;
 const PAD = 20;
+/** La face : le coin haut gauche suit le cercle du tampon, centré dans la courbe */
+const HERO = 236;
+const CORNER = 132;
 
 type Side = 'right' | 'left';
 
@@ -299,7 +302,7 @@ function Twinkle({ x, y, size, delay }: { x: number; y: number; size: number; de
 /** La carte sur une de ses faces : la tranche dessous, le fond par-dessus */
 function Shell({ card, side, edition, sheen, children }: { card: CollectibleCardData; side: Side; edition?: string; sheen: boolean; children: React.ReactNode }) {
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, side === 'right' && { borderTopLeftRadius: CORNER }]}>
       <LinearGradient colors={card.look.spine} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <Body card={card} side={side} />
       <Spine card={card} side={side} edition={edition} />
@@ -583,15 +586,15 @@ const styles = StyleSheet.create({
   },
   hero: {
     position: 'absolute',
-    left: 6,
-    top: 4,
-    width: 236,
-    height: 236,
+    left: CORNER - HERO / 2,
+    top: CORNER - HERO / 2,
+    width: HERO,
+    height: HERO,
     transform: [{ rotate: '-8deg' }],
   },
   heroImage: {
-    width: 236,
-    height: 236,
+    width: HERO,
+    height: HERO,
   },
   frontFoot: {
     position: 'absolute',

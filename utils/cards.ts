@@ -39,7 +39,7 @@ export interface CardLook {
   /** Le texte : crème sur les fonds foncés, chocolat sur les clairs */
   ink: string;
   soft: string;
-  /** La tranche, et son texte */
+  /** La tranche en papier irisé (beurre, rose, crème, sable), son mélange à elle, et son texte */
   spine: readonly [string, string, ...string[]];
   spineInk: string;
   motif: Motif;
@@ -61,7 +61,7 @@ export const CARD_LOOKS: Record<ProfileKey, CardLook> = {
     body: ['#3a2620', '#1f120e', '#120a08'],
     ink: CREAM,
     soft: CREAM_SOFT,
-    spine: [lowki.butter.light, '#EFE3C4', lowki.butter.dark],
+    spine: ['#FBF3EA', '#F5E6A8', '#E3A4A9', '#EFE3C4'],
     spineInk: INK,
     motif: 'stars',
     motifColor: lowki.butter.light,
@@ -84,7 +84,7 @@ export const CARD_LOOKS: Record<ProfileKey, CardLook> = {
     diagonal: true,
     ink: CREAM,
     soft: CREAM_SOFT,
-    spine: [lowki.beige.light, '#E2CBA8', lowki.beige.dark],
+    spine: [lowki.beige.light, '#F5E6A8', '#E3A4A9', '#FBF3EA'],
     spineInk: INK,
     motif: 'pages',
     motifColor: CREAM,
@@ -95,8 +95,8 @@ export const CARD_LOOKS: Record<ProfileKey, CardLook> = {
     body: ['#D3B690', lowki.beige.light, lowki.beige.dark],
     ink: INK,
     soft: INK_SOFT,
-    spine: [lowki.chocolate.light, lowki.chocolate.dark],
-    spineInk: CREAM,
+    spine: ['#E3A4A9', '#FBF3EA', '#F5E6A8', '#E5B096'],
+    spineInk: INK,
     motif: 'trail',
     motifColor: INK,
     stampTint: INK,
@@ -107,8 +107,8 @@ export const CARD_LOOKS: Record<ProfileKey, CardLook> = {
     body: [lowki.butter.light, '#EEDB97', lowki.butter.dark],
     ink: INK,
     soft: INK_SOFT,
-    spine: [lowki.red.light, lowki.red.dark],
-    spineInk: CREAM,
+    spine: ['#E3A4A9', '#FBF3EA', lowki.beige.light, '#E3A4A9'],
+    spineInk: INK,
     motif: 'quilt',
     motifColor: INK,
     stampTint: INK,
@@ -119,7 +119,7 @@ export const CARD_LOOKS: Record<ProfileKey, CardLook> = {
     body: ['#241310', lowki.red.dark, lowki.red.light],
     ink: CREAM,
     soft: CREAM_SOFT,
-    spine: [lowki.butter.light, '#EDB58F', '#E3A4A9'],
+    spine: ['#F5E6A8', '#EDB58F', '#E3A4A9', '#FBF3EA'],
     spineInk: INK,
     motif: 'embers',
     motifColor: lowki.butter.light,
