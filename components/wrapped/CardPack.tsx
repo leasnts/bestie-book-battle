@@ -16,7 +16,6 @@
  * la pochette tombe → la carte se retourne (ProfileCard, flipAt).
  */
 
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { ChevronsRight } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
@@ -27,6 +26,7 @@ import Animated, {
   FadeOut,
   interpolate,
   runOnJS,
+  useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -34,15 +34,16 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Line } from 'react-native-svg';
+import Svg, { ClipPath, Defs, FeGaussianBlur, Filter, G, Line, LinearGradient as SvgGradient, Path, Rect, Stop } from 'react-native-svg';
 import { buzz } from '../../utils/feel';
 import { fonts, lowki } from '../../utils/constants';
 import type { WrappedStats } from '../../utils/wrapped';
-import { CoverImage } from '../ui/BookCover';
-import ProfileCard, { CARD, STAMP } from './ProfileCard';
-import { EASE, Logo, INK, rise } from './parts';
+import { ACCENT_SCALE, accentHeadroom } from '../ui/AccentWord';
+import { LOGO_EYES_PATH } from '../brand/logoEyesPath';
+import ProfileCard, { CARD } from './ProfileCard';
+import { EASE, INK, rise } from './parts';
 
-const PACK = { width: 350, height: 490 };
+const PACK = { width: 350, height: 480 };
 /** Le haut de la pochette (sous la bande), dans le repère de la carte */
 const OPEN = 120;
 const STRIP = 44;
@@ -55,13 +56,46 @@ const FOIL = ['#F5E6A8', '#E9B9B4', '#FBF3EA', lowki.beige.light, '#F5E6A8'] as 
 /** Quand la carte se retourne, compté depuis l'ouverture */
 export const FLIP_AFTER_OPEN = 1500;
 
+const TITLE = 38;
+
 const FALL = Easing.bezier(0.55, 0, 0.75, 0.2);
 
-/** Le bord serti du haut, comme une vraie pochette */
-function Crimp() {
-  const n = Math.floor(PACK.width / 6);
+/** Les deux demi-cercles découpés de chaque côté, là où ça se déchire */
+const NOTCH = 12;
+const W = PACK.width;
+const H = PACK.height;
+
+/** La bande : coins ronds en haut, un quart de trou en bas de chaque côté */
+const STRIP_PATH = `M10 0H${W - 10}A10 10 0 0 1 ${W} 10V${STRIP - NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${W - NOTCH} ${STRIP}H${NOTCH}A${NOTCH} ${NOTCH} 0 0 0 0 ${STRIP - NOTCH}V10A10 10 0 0 1 10 0Z`;
+/** Le corps : l'autre quart de trou en haut de chaque côté, coins ronds en bas */
+const BODY_PATH = `M${NOTCH} 0H${W - NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${W} ${NOTCH}V${H - 14}A14 14 0 0 1 ${W - 14} ${H}H14A14 14 0 0 1 0 ${H - 14}V${NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${NOTCH} 0Z`;
+
+/** Les yeux de chapi, énormes et à peine là, en fond */
+const EYES_W = 470;
+const EYES_K = EYES_W / 1051;
+const EYES_T = `translate(${W / 2 - EYES_W / 2 - 75 * EYES_K} ${H * 0.5 - (815 * EYES_K) / 2 - 192 * EYES_K}) scale(${EYES_K})`;
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
+
+function Foil({ id }: { id: string }) {
   return (
-    <Svg width={PACK.width} height={10} style={styles.crimp}>
+    <SvgGradient id={id} x1="0" y1="0" x2="1" y2="1">
+      {FOIL.map((c, i) => (
+        <Stop key={i} offset={i / (FOIL.length - 1)} stopColor={c} />
+      ))}
+    </SvgGradient>
+  );
+}
+
+/** La bande du haut, sertie comme une vraie pochette */
+function Strip() {
+  const n = Math.floor(W / 6);
+  return (
+    <Svg width={W} height={STRIP}>
+      <Defs>
+        <Foil id="foilStrip" />
+      </Defs>
+      <Path d={STRIP_PATH} fill="url(#foilStrip)" />
       {Array.from({ length: n }, (_, i) => (
         <Line key={i} x1={3 + i * 6} y1={0} x2={3 + i * 6} y2={10} stroke="rgba(72,43,36,0.16)" strokeWidth={1.4} />
       ))}
@@ -69,37 +103,61 @@ function Crimp() {
   );
 }
 
-/** Le reflet qui passe sur le papier, en boucle */
-function Sheen() {
+/** Le corps : papier irisé, les yeux en fond, le reflet qui passe en boucle */
+function Body() {
   const reduced = useReducedMotion();
   const x = useSharedValue(-1);
   useEffect(() => {
     if (reduced) return;
     x.value = withRepeat(withDelay(600, withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.quad) })), -1, false);
   }, [reduced, x]);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value * PACK.width * 0.9 }, { rotate: '18deg' }],
-  }));
-  if (reduced) return null;
+  const sheen = useAnimatedProps(() => ({ x: -160 + (x.value + 1) * 0.5 * (W + 320) }));
   return (
-    <Animated.View style={[styles.sheen, style]} pointerEvents="none">
-      <LinearGradient
-        colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.5)', 'rgba(255,255,255,0)']}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={StyleSheet.absoluteFill}
-      />
-    </Animated.View>
+    <Svg width={W} height={H}>
+      <Defs>
+        <Foil id="foilBody" />
+        <SvgGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#fff" stopOpacity={0} />
+          <Stop offset="0.5" stopColor="#fff" stopOpacity={0.5} />
+          <Stop offset="1" stopColor="#fff" stopOpacity={0} />
+        </SvgGradient>
+        <ClipPath id="bodyClip">
+          <Path d={BODY_PATH} />
+        </ClipPath>
+      </Defs>
+      <Path d={BODY_PATH} fill="url(#foilBody)" />
+      <G clipPath="url(#bodyClip)">
+        <Path d={LOGO_EYES_PATH} transform={EYES_T} fill={INK} opacity={0.04} />
+        {!reduced && (
+          <G transform={`rotate(18 ${W / 2} ${H / 2})`}>
+            <AnimatedRect animatedProps={sheen} y={-120} width={110} height={H + 240} fill="url(#sheen)" />
+          </G>
+        )}
+      </G>
+    </Svg>
+  );
+}
+
+/** L'ombre douce sous la pochette, qui suit ses découpes */
+function Shadow() {
+  const pad = 50;
+  return (
+    <Svg width={W + pad * 2} height={H + pad * 2} style={styles.shadow} pointerEvents="none">
+      <Defs>
+        <Filter id="packShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <FeGaussianBlur stdDeviation={16} />
+        </Filter>
+      </Defs>
+      <Path d={BODY_PATH} transform={`translate(${pad} ${pad + 22})`} fill="rgba(0,0,0,0.4)" filter="url(#packShadow)" />
+    </Svg>
   );
 }
 
 export default function CardPack({
   stats,
-  cover,
   onOpen,
 }: {
   stats: WrappedStats;
-  cover: string | null;
   onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -183,24 +241,16 @@ export default function CardPack({
             pointerEvents={open ? 'none' : 'auto'}
           >
             <Animated.View style={[styles.strip, strip]}>
-              <LinearGradient colors={FOIL} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-              <Crimp />
+              <Strip />
             </Animated.View>
             <View style={styles.body}>
-              <LinearGradient colors={FOIL} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-              <Sheen />
-              {/* L'ombre de l'ouverture, là où la carte attend */}
-              <LinearGradient colors={['rgba(72,43,36,0.22)', 'rgba(72,43,36,0)']} style={styles.mouth} />
-              <View style={styles.front}>
-                <Logo height={26} light={false} />
-                <Text style={styles.title}>{'Carte\nde lecture'}</Text>
-                <Text style={styles.over}>PROFIL DE LECTURE</Text>
-                <Text style={styles.foot}>1 carte</Text>
-                {cover && (
-                  <View style={styles.cover}>
-                    <CoverImage uri={cover} style={styles.coverImage} />
-                  </View>
-                )}
+              <Shadow />
+              <Body />
+              <View style={styles.front} pointerEvents="none">
+                <Text style={[styles.title, accentHeadroom(TITLE)]}>
+                  {'Ton profil\nde '}
+                  <Text style={styles.accent}>lecture</Text>
+                </Text>
               </View>
             </View>
           </Animated.View>
@@ -220,7 +270,8 @@ export default function CardPack({
 const styles = StyleSheet.create({
   stage: {
     width: CARD.width,
-    height: STAMP.top + STAMP.size,
+    // La pochette et « Glisse pour ouvrir » dessous
+    height: OPEN + PACK.height + 40,
   },
   fill: {
     position: 'absolute',
@@ -240,7 +291,6 @@ const styles = StyleSheet.create({
     top: OPEN - STRIP,
     width: PACK.width,
     height: PACK.height + STRIP,
-    boxShadow: '0 30px 50px rgba(0,0,0,0.45)',
   },
   strip: {
     position: 'absolute',
@@ -248,15 +298,7 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     height: STRIP,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 10,
-    overflow: 'hidden',
     transformOrigin: 'left bottom',
-  },
-  crimp: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
   },
   body: {
     position: 'absolute',
@@ -264,72 +306,40 @@ const styles = StyleSheet.create({
     right: 0,
     top: STRIP,
     bottom: 0,
-    borderBottomLeftRadius: 14,
-    borderBottomRightRadius: 14,
-    overflow: 'hidden',
   },
-  sheen: {
-    position: 'absolute',
-    top: -80,
-    left: -140,
-    width: 110,
-    height: PACK.height + 160,
-  },
-  mouth: {
+  front: {
     position: 'absolute',
     left: 0,
     right: 0,
     top: 0,
-    height: 16,
-  },
-  front: {
-    flex: 1,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 28,
-    paddingTop: 40,
+  },
+  shadow: {
+    position: 'absolute',
+    left: -50,
+    top: -50,
   },
   title: {
-    marginTop: 34,
     fontFamily: fonts.display,
-    fontSize: 40,
-    lineHeight: 42,
-    letterSpacing: -1.2,
+    fontSize: TITLE,
+    lineHeight: 46,
+    letterSpacing: -1,
+    textAlign: 'center',
     color: INK,
   },
-  over: {
-    marginTop: 16,
-    fontFamily: fonts.bodyExtraBold,
-    fontSize: 12,
-    letterSpacing: 1.6,
-    color: INK,
-  },
-  foot: {
-    position: 'absolute',
-    left: 28,
-    bottom: 30,
-    fontFamily: fonts.bodyBold,
-    fontSize: 13,
-    color: 'rgba(72,43,36,0.7)',
-  },
-  cover: {
-    position: 'absolute',
-    right: 30,
-    bottom: 30,
-    width: 72,
-    height: 108,
-    borderRadius: 6,
-    overflow: 'hidden',
-    transform: [{ rotate: '5deg' }],
-    boxShadow: '0 8px 16px rgba(72,43,36,0.35)',
-  },
-  coverImage: {
-    width: '100%',
-    height: '100%',
+  accent: {
+    fontFamily: fonts.accent,
+    fontSize: TITLE * ACCENT_SCALE,
+    letterSpacing: 0,
   },
   hint: {
     position: 'absolute',
     left: 0,
     right: 0,
-    top: OPEN + PACK.height + 18,
+    top: OPEN + PACK.height + 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
