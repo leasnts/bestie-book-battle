@@ -9,6 +9,9 @@
  * (N° 01/06) ; chaque carte a son illustration à l'aquarelle, son nom et son
  * portrait. Une nouvelle série = une entrée de plus dans SERIES, et ses
  * cartes : le composant CollectibleCard les dessine toutes pareil.
+ *
+ * Une seule version par carte (Lea, 2026-12-03) : pas de basique / rare pour
+ * l'instant, toutes ont le cadre irisé.
  */
 
 import { PROFILE_ABOUT, type ProfileKey } from './wrapped';
@@ -26,24 +29,6 @@ export interface CardSeries {
 /** Le fond de la carte : chocolat ou rouge, en dégradé */
 export type CardTone = 'chocolate' | 'red';
 
-/**
- * Chaque carte existe en 3 versions, de la plus courante à la plus rare.
- * On commence toujours par la basique ; plus on retombe sur le même profil,
- * plus sa version monte (RARITY_AT), jusqu'à la rare. 3 versions au plus.
- */
-export type Rarity = 'basique' | 'doree' | 'rare';
-export const RARITIES: Rarity[] = ['basique', 'doree', 'rare'];
-export const RARITY_LABEL: Record<Rarity, string> = { basique: 'Basique', doree: 'Dorée', rare: 'Rare' };
-/** Combien de fois il faut avoir eu le profil pour chaque version */
-export const RARITY_AT: Record<Rarity, number> = { basique: 1, doree: 3, rare: 5 };
-
-/** La version gagnée la n-ième fois qu'on a ce profil */
-export function rarityFor(count: number): Rarity {
-  if (count >= RARITY_AT.rare) return 'rare';
-  if (count >= RARITY_AT.doree) return 'doree';
-  return 'basique';
-}
-
 export interface CollectibleCardData {
   /** Unique dans toute l'app : « profils/chouette » */
   id: string;
@@ -56,7 +41,6 @@ export interface CollectibleCardData {
   /** require() d'une aquarelle */
   art: number;
   tone: CardTone;
-  rarity: Rarity;
 }
 
 const PROFILE_ORDER: ProfileKey[] = ['chouette', 'chrono', 'machine', 'fourmi', 'couette', 'phenix'];
@@ -99,7 +83,7 @@ export const profileStamp = (key: ProfileKey) => PROFILE_STAMPS[key];
 export const RED_PROFILES: ProfileKey[] = ['chrono', 'fourmi'];
 
 /** La carte d'un profil de lecture */
-export function profileCard(key: ProfileKey, rarity: Rarity = 'basique'): CollectibleCardData {
+export function profileCard(key: ProfileKey): CollectibleCardData {
   const series = SERIES.profils;
   return {
     id: `${series.key}/${key}`,
@@ -109,7 +93,6 @@ export function profileCard(key: ProfileKey, rarity: Rarity = 'basique'): Collec
     about: PROFILE_ABOUT[key],
     art: PROFILE_ART[key],
     tone: RED_PROFILES.includes(key) ? 'red' : 'chocolate',
-    rarity,
   };
 }
 

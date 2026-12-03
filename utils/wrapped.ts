@@ -25,6 +25,10 @@ export interface WrappedProfile {
   about: string;
   /** Dans mon cas : le chiffre qui me range dans ce personnage */
   line: string;
+  /** Le même, coupé pour la carte : le chiffre en gros (« 83 % »)… */
+  value: string;
+  /** … et ce qu'il compte (« de tes pages entre 22 h et 4 h ») */
+  label: string;
 }
 
 /** Le portrait de chaque personnage, pareil pour tout le monde */
@@ -147,10 +151,18 @@ function pickProfile(
       key: 'phenix',
       name: 'Le phénix',
       line: `Une pause de ${pause}, puis fini en ${s.afterPause} jour${s.afterPause > 1 ? 's' : ''}`,
+      value: `${s.afterPause} j`,
+      label: `pour finir, après ${pause} de pause`,
     };
   }
   if (share(night) >= 50) {
-    return { key: 'chouette', name: 'La chouette', line: `${share(night)} % de tes pages entre 22 h et 4 h` };
+    return {
+      key: 'chouette',
+      name: 'La chouette',
+      line: `${share(night)} % de tes pages entre 22 h et 4 h`,
+      value: `${share(night)} %`,
+      label: 'de tes pages entre 22 h et 4 h',
+    };
   }
   if (s.days <= 5 || (usualDays && s.days * 2 <= usualDays)) {
     const faster = usualDays ? Math.round(usualDays / s.days) : 0;
@@ -161,18 +173,34 @@ function pickProfile(
         faster >= 2
           ? `Lu en ${s.days} jour${s.days > 1 ? 's' : ''}, ${faster}× plus vite que d'habitude`
           : `Lu en ${s.days} jour${s.days > 1 ? 's' : ''}, sans lever le nez`,
+      value: `${s.days} j`,
+      label: faster >= 2 ? `pour le finir, ${faster}× plus vite que d'habitude` : 'pour le finir, sans lever le nez',
     };
   }
   if (bigDays >= 2) {
-    return { key: 'machine', name: 'La machine', line: `${bigDays} jours à plus de ${bigLine} ${unitWord}` };
+    return {
+      key: 'machine',
+      name: 'La machine',
+      line: `${bigDays} jours à plus de ${bigLine} ${unitWord}`,
+      value: `${bigDays} j`,
+      label: `à plus de ${bigLine} ${unitWord} d'un coup`,
+    };
   }
   if (s.days >= 7 && share(weekend) >= 60) {
-    return { key: 'couette', name: 'La couette', line: `${share(weekend)} % de tes pages le samedi et le dimanche` };
+    return {
+      key: 'couette',
+      name: 'La couette',
+      line: `${share(weekend)} % de tes pages le samedi et le dimanche`,
+      value: `${share(weekend)} %`,
+      label: 'de tes pages le samedi et le dimanche',
+    };
   }
   return {
     key: 'fourmi',
     name: 'La fourmi',
     line: `${s.readingDays} jours de lecture, un peu à chaque fois`,
+    value: `${s.readingDays} j`,
+    label: 'de lecture, un peu à chaque fois',
   };
 }
 

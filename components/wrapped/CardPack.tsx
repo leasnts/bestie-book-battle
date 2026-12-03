@@ -38,12 +38,13 @@ import Animated, {
 import Svg, { ClipPath, Defs, FeGaussianBlur, Filter, G, Line, LinearGradient as SvgGradient, Path, Rect, Stop } from 'react-native-svg';
 import { buzz } from '../../utils/feel';
 import { fonts, lowki } from '../../utils/constants';
-import type { WrappedStats } from '../../utils/wrapped';
 import { StitchBorder } from '../ui/Stitch';
 import { ACCENT_SCALE, accentHeadroom } from '../ui/AccentWord';
 import { LOGO_EYES_PATH } from '../brand/logoEyesPath';
 import CollectibleCard, { CARD, STAMP } from '../cards/CollectibleCard';
-import { profileCard, profileStamp, type Rarity } from '../../utils/cards';
+import { profileCard, profileStamp } from '../../utils/cards';
+import type { BookWrapped } from '../../hooks/useBookWrapped';
+import CardStats from './CardStats';
 import { EASE, INK, rise } from './parts';
 
 const PACK = { width: 350, height: 480 };
@@ -156,15 +157,8 @@ function Shadow() {
   );
 }
 
-export default function CardPack({
-  stats,
-  rarity,
-  onOpen,
-}: {
-  stats: WrappedStats;
-  rarity: Rarity;
-  onOpen?: () => void;
-}) {
+export default function CardPack({ data, onOpen }: { data: BookWrapped; onOpen?: () => void }) {
+  const stats = data.stats!;
   const [open, setOpen] = useState(false);
   /** La bande qu'on tire du doigt, 0 → 1 */
   const pull = useSharedValue(0);
@@ -255,8 +249,9 @@ export default function CardPack({
         {open && (
           <Animated.View style={[styles.card, card]}>
             <CollectibleCard
-              card={profileCard(stats.profile.key, rarity)}
-              mine={stats.profile.line}
+              card={profileCard(stats.profile.key)}
+              mine={{ value: stats.profile.value, label: stats.profile.label }}
+              back={<CardStats data={data} />}
               stamp={profileStamp(stats.profile.key)}
               flipAt={FLIP_AFTER_OPEN}
               still

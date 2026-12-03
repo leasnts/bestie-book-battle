@@ -39,7 +39,6 @@ import { useBookWrapped, type BookWrapped } from '../hooks/useBookWrapped';
 import { saveMyRating } from '../services/supabase/ratings';
 import { useAuthStore } from '../stores/authStore';
 import { fonts } from '../utils/constants';
-import { RARITIES, RARITY_LABEL } from '../utils/cards';
 import { DEMO_PROFILES, DEMO_START, demoWrapped, type DemoState } from '../utils/wrappedDemo';
 import { feel } from '../utils/feel';
 import { oops } from '../utils/notice';
@@ -97,11 +96,6 @@ function demoToggle(id: SlideId, s: DemoState): { label: string; next: DemoState
     case 'fin':
       return { label: s.percent ? 'En %' : 'En pages', next: { ...s, percent: !s.percent } };
     case 'profil':
-      // Les 3 versions de chaque carte, puis le profil suivant
-      return {
-        label: `${PROFILE_NAMES[s.profile]} · ${RARITY_LABEL[RARITIES[s.rarity]]}`,
-        next: s.rarity < 2 ? { ...s, rarity: s.rarity + 1 } : { ...s, rarity: 0, profile: (s.profile + 1) % DEMO_PROFILES.length },
-      };
     case 'jours':
     case 'jour':
       return {

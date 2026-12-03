@@ -9,7 +9,6 @@
 
 import type { BookWrapped, WrappedMate } from '../hooks/useBookWrapped';
 import { ANNOTATION_CATEGORIES } from './annotations';
-import { RARITIES } from './cards';
 import { wrappedStats, type ProfileKey, type ReadingStep } from './wrapped';
 
 export const DEMO_PROFILES: ProfileKey[] = ['chouette', 'chrono', 'machine', 'fourmi', 'couette', 'phenix'];
@@ -21,11 +20,9 @@ export interface DemoState {
   notes: 0 | 1 | 2;
   mates: number;
   rated: boolean;
-  /** La version de la carte de profil : 0 basique, 1 dorée, 2 rare */
-  rarity: number;
 }
 
-export const DEMO_START: DemoState = { profile: 0, percent: false, notes: 0, mates: 3, rated: false, rarity: 0 };
+export const DEMO_START: DemoState = { profile: 0, percent: false, notes: 0, mates: 3, rated: false };
 
 const DAY = 86_400_000;
 
@@ -118,6 +115,5 @@ export function demoWrapped(base: BookWrapped, s: DemoState): BookWrapped {
     notes: notes[s.notes],
     mates: mates.slice(0, s.mates),
     rating: null,
-    cardRarity: RARITIES[s.rarity],
   };
 }

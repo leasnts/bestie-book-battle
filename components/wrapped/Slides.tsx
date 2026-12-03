@@ -386,12 +386,14 @@ export function ProfileSlide({ data, onNext }: { data: BookWrapped; onNext: () =
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!open) return;
-    // La carte retournée, le tampon posé : un toucher passe à la suite
     const t = setTimeout(() => setDone(true), FLIP_AFTER_OPEN + 3200);
     return () => clearTimeout(t);
   }, [open]);
   return (
     <Centered bottom={0}>
+      {/* La carte retournée, le tampon posé : un toucher à côté passe à la suite,
+          un toucher sur la carte la retourne */}
+      {done && <Pressable style={StyleSheet.absoluteFill} onPress={onNext} accessibilityLabel="Diapo suivante" />}
       <View style={styles.packTitle}>
         {/* Pochette fermée : pas de titre, elle parle d'elle-même */}
         {open && (
@@ -401,9 +403,8 @@ export function ProfileSlide({ data, onNext }: { data: BookWrapped; onNext: () =
         )}
       </View>
       <View style={styles.cardPlace}>
-        <CardPack stats={data.stats!} rarity={data.cardRarity} onOpen={() => setOpen(true)} />
+        <CardPack data={data} onOpen={() => setOpen(true)} />
       </View>
-      {done && <Pressable style={StyleSheet.absoluteFill} onPress={onNext} accessibilityLabel="Diapo suivante" />}
     </Centered>
   );
 }

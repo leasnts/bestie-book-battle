@@ -7,7 +7,6 @@
  * du reste, la diapo concernée est juste sautée.
  */
 
-import type { Rarity } from '../utils/cards';
 import { useEffect, useState } from 'react';
 import { getAnnotations } from '../services/supabase/annotations';
 import { getChallengeById, getChallengeParticipants, getUserHistory } from '../services/supabase/database';
@@ -48,12 +47,6 @@ export interface BookWrapped {
   notes: { count: number; top: WrappedNote | null };
   mates: WrappedMate[];
   rating: BookRating | null;
-  /**
-   * La version de la carte de profil gagnée (#261). Basique tant que la
-   * collection n'est pas enregistrée : on ne sait pas encore combien de fois
-   * on a eu ce profil
-   */
-  cardRarity: Rarity;
 }
 
 const DAY = 86_400_000;
@@ -132,7 +125,6 @@ export function useBookWrapped(challengeId: string | undefined) {
           },
           mates,
           rating,
-          cardRarity: 'basique',
         });
       } catch {
         if (alive) setFailed(true);
