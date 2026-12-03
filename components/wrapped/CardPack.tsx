@@ -176,6 +176,8 @@ export default function CardPack({
   const out = useSharedValue(0);
   /** La pochette qui tombe */
   const drop = useSharedValue(0);
+  /** La carte qui rejoint sa place, une fois la pochette tombée */
+  const settle = useSharedValue(0);
   /** La pochette qui arrive à l'écran */
   const enter = useSharedValue(0);
 
@@ -191,6 +193,7 @@ export default function CardPack({
     tear.value = withTiming(1, { duration: 550, easing: EASE });
     out.value = withDelay(220, withTiming(1, { duration: 900, easing: EASE }));
     drop.value = withDelay(760, withTiming(1, { duration: 820, easing: FALL }));
+    settle.value = withDelay(900, withTiming(1, { duration: 900, easing: EASE }));
   };
 
   const pan = Gesture.Pan()
@@ -223,13 +226,6 @@ export default function CardPack({
       setHintTop(screenH - Math.max(bottom, 16) - 28 - y);
     });
   };
-  const group = useAnimatedStyle(() => {
-    const closed = 1 - out.value;
-    return {
-      opacity: enter.value,
-      transform: [{ translateY: (1 - enter.value) * 120 + dy.value * closed }],
-    };
-  });
   const strip = useAnimatedStyle(() => ({
     opacity: 1 - tear.value,
     transform: [
@@ -264,16 +260,23 @@ export default function CardPack({
     tiltX.value += (clamp((roll - b.roll) * deg * 0.6) - tiltX.value) * 0.15;
     tiltY.value += (clamp((pitch - b.pitch) * deg * 0.6) - tiltY.value) * 0.15;
   });
-  const pack = useAnimatedStyle(() => {
-    const held = 1 - drop.value;
+  const pack = useAnimatedStyle(() => ({
+    opacity: interpolate(drop.value, [0, 0.6, 1], [1, 1, 0]),
+    transform: [{ translateY: drop.value * 640 }, { rotate: `${drop.value * 4}deg` }],
+  }));
+  // Tout le bloc : la carte sort de la pochette là où elle est (au centre),
+  // puis, la pochette tombée, glisse jusqu'à sa place sous le titre.
+  // L'inclinaison du téléphone penche pochette et carte ensemble, à plat
+  // l'une sur l'autre (sinon iOS les croise en 3D et la carte passe devant)
+  const group = useAnimatedStyle(() => {
+    const held = 1 - settle.value;
     return {
-      opacity: interpolate(drop.value, [0, 0.6, 1], [1, 1, 0]),
+      opacity: enter.value,
       transform: [
         { perspective: 1000 },
-        { translateY: drop.value * 640 },
+        { translateY: (1 - enter.value) * 120 + dy.value * held },
         { rotateY: `${tiltX.value * held}deg` },
         { rotateX: `${-tiltY.value * held}deg` },
-        { rotate: `${drop.value * 4}deg` },
       ],
     };
   });
@@ -302,7 +305,7 @@ export default function CardPack({
               <Shadow />
               <Body tiltX={tiltX} />
               {/* Le contour brodé, un rectangle sur le corps, comme les cadres et les notes */}
-              <StitchBorder radius={14} inset={12} color="rgba(72,43,36,0.28)" weight={2.4} />
+              <StitchBorder radius={14} inset={12} color="rgba(72,43,36,0.2)" weight={2.4} />
               <View style={styles.front} pointerEvents="none">
                 <Text style={[styles.title, accentHeadroom(TITLE)]}>
                   {'Ton profil\nde '}
