@@ -317,6 +317,10 @@ function RootLayoutNav() {
 
       {/* Toutes les réactions d'une note — ouvert par « … » */}
       <Stack.Screen name="reactions/[id]" options={sheetScreenOptions([0.6, 0.95])} />
+      {/* Signaler une note, bloquer quelqu'un (#234) — posé sur les réactions */}
+      <Stack.Screen name="report" options={sheetScreenOptions()} />
+      {/* Les personnes bloquées — depuis les réglages */}
+      <Stack.Screen name="blocked" options={sheetScreenOptions()} />
       <Stack.Screen name="emoji-note" options={sheetScreenOptions([0.6, 0.95])} />
 
       {/* Journal d'une personne — posé sur le classement */}

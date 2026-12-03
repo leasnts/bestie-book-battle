@@ -26,6 +26,7 @@ import {
   ShareIcon,
   Trash2Icon,
   TriangleAlertIcon,
+  UserXIcon,
   VibrateIcon,
   Volume2Icon,
 } from 'lucide-react-native';
@@ -162,6 +163,8 @@ export default function SettingsRoute() {
         <LinkRow icon={ShareIcon} label="Inviter" onPress={() => openScreen('/invite')} />
         <StitchLine />
         <LinkRow icon={TriangleAlertIcon} label="Signaler un problème" onPress={handleReport} />
+        <StitchLine />
+        <LinkRow icon={UserXIcon} label="Bloquées" onPress={() => router.push('/blocked')} />
         <StitchLine />
         <LinkRow
           icon={ShieldCheckIcon}
