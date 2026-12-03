@@ -416,40 +416,44 @@ export function RateSlide({
   bottom: number;
 }) {
   return (
-    <KeyboardAvoidingView behavior="padding" style={[styles.rate, { paddingBottom: bottom + 12 }]}>
+    // Le KeyboardAvoidingView pose son propre paddingBottom (0 sans clavier) :
+    // la marge de la zone sûre va sur une vue dedans, sinon elle saute
+    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
       <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} accessible={false} />
-      <View style={styles.rateBody}>
-        <Animated.Text entering={rise()} style={[styles.h1, accentHeadroom(40), { color: INK }]}>
-          À toi de <Accent size={40}>noter</Accent>
-        </Animated.Text>
-        <Animated.View entering={rise(250)} style={styles.stars}>
-          <RatingStars value={rating} onChange={onRating} />
-          <View style={styles.rateRow}>
-            <Text style={[styles.rateValue, rating === 0 && styles.rateEmpty]}>{rating > 0 ? ratingLabel(rating) : '–'}</Text>
-            <Text style={styles.rateOf}>/5</Text>
-          </View>
-        </Animated.View>
-        <Animated.View entering={rise(450)} style={styles.review}>
-          <LinearGradient colors={['#fffdf8', '#f7efdf']} style={StyleSheet.absoluteFill} />
-          <StitchBorder radius={20} inset={7} />
-          <TextInput
-            value={review}
-            onChangeText={onReview}
-            placeholder="Un mot pour t’en souvenir"
-            placeholderTextColor="#8a5d51"
-            multiline
-            style={styles.reviewInput}
-            accessibilityLabel="Ton avis sur le livre"
-          />
-        </Animated.View>
-      </View>
-      <View style={styles.actions}>
-        <Button3D variant="secondary" onPress={onLater}>
-          Plus tard
-        </Button3D>
-        <Button3D variant="primary" onPress={onSave} loading={saving} disabled={rating === 0 && review.trim() === ''}>
-          Enregistrer
-        </Button3D>
+      <View style={[styles.rate, { paddingBottom: bottom + 12 }]} pointerEvents="box-none">
+        <View style={styles.rateBody}>
+          <Animated.Text entering={rise()} style={[styles.h1, accentHeadroom(40), { color: INK }]}>
+            À toi de <Accent size={40}>noter</Accent>
+          </Animated.Text>
+          <Animated.View entering={rise(250)} style={styles.stars}>
+            <RatingStars value={rating} onChange={onRating} />
+            <View style={styles.rateRow}>
+              <Text style={[styles.rateValue, rating === 0 && styles.rateEmpty]}>{rating > 0 ? ratingLabel(rating) : '–'}</Text>
+              <Text style={styles.rateOf}>/5</Text>
+            </View>
+          </Animated.View>
+          <Animated.View entering={rise(450)} style={styles.review}>
+            <LinearGradient colors={['#fffdf8', '#f7efdf']} style={StyleSheet.absoluteFill} />
+            <StitchBorder radius={20} inset={7} />
+            <TextInput
+              value={review}
+              onChangeText={onReview}
+              placeholder="Un mot pour t’en souvenir"
+              placeholderTextColor="#8a5d51"
+              multiline
+              style={styles.reviewInput}
+              accessibilityLabel="Ton avis sur le livre"
+            />
+          </Animated.View>
+        </View>
+        <View style={styles.actions}>
+          <Button3D variant="secondary" onPress={onLater}>
+            Plus tard
+          </Button3D>
+          <Button3D variant="primary" onPress={onSave} loading={saving} disabled={rating === 0 && review.trim() === ''}>
+            Enregistrer
+          </Button3D>
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
