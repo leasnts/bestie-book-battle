@@ -47,9 +47,19 @@ export interface BookWrapped {
   notes: { count: number; top: WrappedNote | null };
   mates: WrappedMate[];
   rating: BookRating | null;
+  /** Mes livres finis cette année, celui-ci compris */
+  booksThisYear: number;
 }
 
 const DAY = 86_400_000;
+
+/** Mes livres finis cette année (l'année du dernier jour de celui-ci), lui compris */
+function booksThisYear(challengeId: string, year: number) {
+  const others = Object.values(useProjectStore.getState().myProgress).filter(
+    (p) => p.challenge_id !== challengeId && readingOf(p).state === 'done' && new Date(p.last_updated_at).getFullYear() === year,
+  );
+  return others.length + 1;
+}
 
 /** Combien de jours me prend un livre, d'habitude : la médiane de mes autres livres finis */
 function usualDays(challengeId: string) {
@@ -125,6 +135,7 @@ export function useBookWrapped(challengeId: string | undefined) {
           },
           mates,
           rating,
+          booksThisYear: booksThisYear(challengeId, stats ? stats.lastDay.getFullYear() : new Date().getFullYear()),
         });
       } catch {
         if (alive) setFailed(true);

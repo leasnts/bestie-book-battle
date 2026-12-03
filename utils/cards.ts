@@ -226,52 +226,34 @@ export function profileFront(s: WrappedStats): CardStat[] {
   }
 }
 
-/** Au dos : quatre chiffres qui racontent le personnage, jamais ceux de la face */
-export function profileBack(s: WrappedStats): CardStat[] {
+/** Ma lecture en général, en bas du dos : pareil pour toutes les cartes */
+export interface CardGeneral {
+  /** Mes livres finis cette année, celui-ci compris */
+  booksThisYear: number;
+  year: number;
+  notes: number;
+}
+
+/** Au dos : deux chiffres du personnage (jamais ceux de la face), puis deux de ma lecture en général */
+export function profileBack(s: WrappedStats, g: CardGeneral): CardStat[] {
+  return [...profileTwo(s), count(`Livres en ${g.year}`, g.booksThisYear), count('Notes', g.notes)];
+}
+
+function profileTwo(s: WrappedStats): CardStat[] {
   switch (s.profile.key) {
     case 'chouette':
-      return [
-        { label: 'Heure phare', value: String(s.peakHour), unit: 'h' },
-        count('Nuits lues', s.nights),
-        amount('Grosse nuit', s.bigNight, s),
-        amount('Après minuit', sum(s.hours.slice(0, 4)), s),
-      ];
+      return [{ label: 'Heure phare', value: String(s.peakHour), unit: 'h' }, amount('Grosse nuit', s.bigNight, s)];
     case 'chrono':
-      return [
-        faster(s) >= 2 ? amount('Par jour', s.read / s.days, s) : count('Séances', s.sessions),
-        amount('Gros jour', s.bigDay.pages, s),
-        s.usualDays ? inDays('D’habitude', s.usualDays) : count('Jours lus', s.readingDays),
-        amount('Grosse séance', s.bigSession, s),
-      ];
+      return [amount('Gros jour', s.bigDay.pages, s), amount('Grosse séance', s.bigSession, s)];
     case 'machine':
-      return [
-        amount('Gros jour', s.bigDay.pages, s),
-        amount('Grosse séance', s.bigSession, s),
-        amount('Par jour', s.read / s.readingDays, s),
-        count('Séances', s.sessions),
-      ];
+      return [amount('Gros jour', s.bigDay.pages, s), amount('Grosse séance', s.bigSession, s)];
     case 'fourmi':
-      return [
-        inDays('Série', s.longestStreak),
-        count('Jours lus', s.readingDays),
-        inDays('Sans lire', s.days - s.readingDays),
-        count('Séances', s.sessions),
-      ];
+      return [inDays('Série', s.longestStreak), count('Jours lus', s.readingDays)];
     case 'couette':
-      return [
-        amount('Samedis', s.weekdays[5], s),
-        amount('Dimanches', s.weekdays[6], s),
-        count('Week-ends', s.weekends),
-        amount('En semaine', sum(s.weekdays.slice(0, 5)), s),
-      ];
+      return [amount('Samedis', s.weekdays[5], s), amount('Dimanches', s.weekdays[6], s)];
     case 'phenix': {
       const back = s.comeback ? shortDate(s.comeback).split(' ') : null;
-      return [
-        amount('Avant la pause', s.beforePause, s),
-        back ? { label: 'Retour le', value: back[0], unit: back[1] } : count('Jours lus', s.readingDays),
-        amount('Après', s.read - s.beforePause, s),
-        count('Jours lus', s.readingDays),
-      ];
+      return [amount('Avant la pause', s.beforePause, s), back ? { label: 'Retour le', value: back[0], unit: back[1] } : amount('Après', s.read - s.beforePause, s)];
     }
   }
 }

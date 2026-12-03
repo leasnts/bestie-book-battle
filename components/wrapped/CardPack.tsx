@@ -250,7 +250,7 @@ export default function CardPack({ data, onOpen }: { data: BookWrapped; onOpen?:
             <CollectibleCard
               card={profileCard(stats.profile.key)}
               stats={profileFront(stats)}
-              backStats={profileBack(stats)}
+              backStats={profileBack(stats, { booksThisYear: data.booksThisYear, year: stats.lastDay.getFullYear(), notes: data.notes.count })}
               book={{ cover: data.cover, title: data.book.book_title, author: data.book.book_author }}
               edition={String(stats.lastDay.getFullYear())}
               flipAt={FLIP_AFTER_OPEN}
