@@ -155,7 +155,7 @@ export default function ProfileScreen() {
           {__DEV__ && (finished[0] ?? challenges[0]) && (
             <GlassButton
               icon={PartyPopperIcon}
-              onPress={() => router.push({ pathname: '/wrapped', params: { id: (finished[0] ?? challenges[0]).id } })}
+              onPress={() => router.push({ pathname: '/wrapped', params: { id: (finished[0] ?? challenges[0]).id, demo: '1' } })}
               accessibilityLabel="Rejouer le récap de fin de livre"
               style={[styles.wrappedButton, { top: insets.top + spacing.sm }]}
             />

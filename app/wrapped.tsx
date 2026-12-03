@@ -4,7 +4,9 @@
  * les affiches à partager. La croix ferme à tout moment.
  *
  * Ouvert avec `?id=<challenge>` : à la dernière page enregistrée, ou depuis le
- * raccourci de test du profil (build de dev).
+ * raccourci de test du profil (build de dev). Avec `&demo=1` (ce raccourci) :
+ * toutes les diapos, sans défilement auto, et un bouton « état » dans l'en-tête
+ * des diapos qui en ont plusieurs (utils/wrappedDemo).
  *
  * Les diapos sans matière sont sautées : pas d'historique (livre marqué « Lu »
  * d'un coup) → ni jours, ni gros jour, ni profil ; pas de note au carnet → pas
@@ -13,7 +15,7 @@
 
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { X } from 'lucide-react-native';
+import { RefreshCw, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming, Easing, cancelAnimation, runOnJS } from 'react-native-reanimated';
@@ -36,6 +38,7 @@ import { useBookWrapped, type BookWrapped } from '../hooks/useBookWrapped';
 import { saveMyRating } from '../services/supabase/ratings';
 import { useAuthStore } from '../stores/authStore';
 import { fonts } from '../utils/constants';
+import { DEMO_PROFILES, DEMO_START, demoWrapped, type DemoState } from '../utils/wrappedDemo';
 import { feel } from '../utils/feel';
 import { oops } from '../utils/notice';
 
@@ -80,13 +83,43 @@ function Bar({ state, progress, dark }: { state: 'done' | 'todo' | 'now'; progre
   );
 }
 
+const PROFILE_NAMES = ['La chouette', 'Le chrono', 'La machine', 'La fourmi', 'La couette', 'Le phénix'];
+const NOTES_LABELS = ['23 notes', '1 note', 'sans note phare'];
+
+/** Le bouton d'état de la diapo en mode démo : son libellé, et l'état suivant */
+function demoToggle(id: SlideId, s: DemoState): { label: string; next: DemoState } | null {
+  switch (id) {
+    case 'fin':
+      return { label: s.percent ? 'En %' : 'En pages', next: { ...s, percent: !s.percent } };
+    case 'jours':
+    case 'jour':
+    case 'profil':
+      return {
+        label: `${s.profile + 1}/${DEMO_PROFILES.length} ${PROFILE_NAMES[s.profile]}`,
+        next: { ...s, profile: (s.profile + 1) % DEMO_PROFILES.length },
+      };
+    case 'carnet':
+      return { label: NOTES_LABELS[s.notes], next: { ...s, notes: ((s.notes + 1) % 3) as DemoState['notes'] } };
+    case 'groupe':
+      return { label: `${s.mates} dedans`, next: { ...s, mates: (s.mates % 4) + 1 } };
+    case 'note':
+    case 'partage':
+      return { label: s.rated ? 'Déjà notée' : 'Pas notée', next: { ...s, rated: !s.rated } };
+  }
+}
+
 export default function WrappedScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, demo: demoParam } = useLocalSearchParams<{ id: string; demo?: string }>();
+  const demo = __DEV__ && demoParam === '1';
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const userId = useAuthStore((state) => state.user?.id);
-  const { data, failed } = useBookWrapped(id);
+  const { data: real, failed } = useBookWrapped(id);
+  const [demoState, setDemoState] = useState(DEMO_START);
+  const data = useMemo(() => (real && demo ? demoWrapped(real, demoState) : real), [real, demo, demoState]);
   const slides = useMemo(() => (data ? slidesOf(data) : []), [data]);
+  // La démo garde la même diapo quand on change d'état
+  const variant = demo ? JSON.stringify(demoState) : '';
   const [index, setIndex] = useState(0);
   const progress = useSharedValue(0);
 
@@ -102,8 +135,19 @@ export default function WrappedScreen() {
   }, [data?.rating]);
 
   useEffect(() => {
-    if (data) feel('fini');
-  }, [data]);
+    if (real) feel('fini');
+  }, [real]);
+
+  const toggleDemo = () => {
+    const t = slide && demoToggle(slide.id, demoState);
+    if (!t) return;
+    feel('tic');
+    setDemoState(t.next);
+    if (t.next.rated !== demoState.rated) {
+      setRating(t.next.rated ? 3.75 : 0);
+      setReview(t.next.rated ? 'Une claque. J’ai pleuré dans le métro' : '');
+    }
+  };
 
   const slide = slides[index];
   const go = useCallback(
@@ -116,14 +160,14 @@ export default function WrappedScreen() {
     if (!slide) return;
     cancelAnimation(progress);
     progress.value = 0;
-    if (!slide.dur) {
+    if (!slide.dur || demo) {
       progress.value = 1;
       return;
     }
     progress.value = withTiming(1, { duration: slide.dur, easing: Easing.linear }, (done) => {
       if (done) runOnJS(go)(index + 1);
     });
-  }, [index, slide, go, progress]);
+  }, [index, slide, go, progress, demo]);
 
   const close = () => {
     feel('fermer');
@@ -132,6 +176,10 @@ export default function WrappedScreen() {
 
   const save = async () => {
     if (!id || !userId) return;
+    if (demo) {
+      go(index + 1);
+      return;
+    }
     setSaving(true);
     try {
       await saveMyRating(id, userId, { rating: rating > 0 ? rating : null, review });
@@ -160,6 +208,7 @@ export default function WrappedScreen() {
 
   const fg = slide.dark ? CREAM : INK;
   const tappable = !!slide.dur;
+  const toggle = demo ? demoToggle(slide.id, demoState) : null;
 
   return (
     <View style={styles.screen}>
@@ -175,7 +224,7 @@ export default function WrappedScreen() {
         </View>
       )}
 
-      <View key={slide.id} style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <View key={slide.id + variant} style={StyleSheet.absoluteFill} pointerEvents="box-none">
         <View style={[StyleSheet.absoluteFill, { top: insets.top - 47 }]} pointerEvents={tappable ? 'none' : 'box-none'}>
           {slide.id === 'fin' && <FinSlide data={data} />}
           {slide.id === 'jours' && <DaysSlide data={data} />}
@@ -211,6 +260,15 @@ export default function WrappedScreen() {
             {data.book.book_title}
           </Text>
         </View>
+        {toggle && (
+          <Pressable onPress={toggleDemo} style={styles.demo} accessibilityLabel={`État suivant : ${toggle.label}`}>
+            <LinearGradient colors={CREAM_FILL} style={StyleSheet.absoluteFill} />
+            <RefreshCw size={14} color={INK} />
+            <Text style={styles.demoText} numberOfLines={1}>
+              {toggle.label}
+            </Text>
+          </Pressable>
+        )}
         <GlassButton icon={X} onPress={close} accessibilityLabel="Fermer le récap" />
       </View>
     </View>
@@ -279,6 +337,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     opacity: 0.85,
     flexShrink: 1,
+  },
+  demo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginLeft: 'auto',
+  },
+  demoText: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+    color: INK,
   },
   failed: {
     fontFamily: fonts.bodySemiBold,
