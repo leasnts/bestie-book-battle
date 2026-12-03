@@ -39,6 +39,7 @@ import Svg, { ClipPath, Defs, FeGaussianBlur, Filter, G, Line, LinearGradient as
 import { buzz } from '../../utils/feel';
 import { fonts, lowki } from '../../utils/constants';
 import type { WrappedStats } from '../../utils/wrapped';
+import { StitchBorder } from '../ui/Stitch';
 import { ACCENT_SCALE, accentHeadroom } from '../ui/AccentWord';
 import { LOGO_EYES_PATH } from '../brand/logoEyesPath';
 import ProfileCard, { CARD, STAMP } from './ProfileCard';
@@ -204,19 +205,17 @@ export default function CardPack({
   const gesture = Gesture.Race(pan, tap);
 
   // Tout le bloc arrive d'en bas
-  // Fermée, la pochette (et « Glisse pour ouvrir ») se pose au milieu de la
-  // place libre entre le titre et le bas de l'écran ; en s'ouvrant, la carte
-  // regagne sa place
+  // Fermée, la pochette se pose au centre de l'écran, « Glisse pour ouvrir »
+  // tout en bas ; en s'ouvrant, la carte regagne sa place sous le titre
   const { height: screenH } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const dy = useSharedValue(0);
+  const [hintTop, setHintTop] = useState<number | null>(null);
   const stage = React.useRef<React.ComponentRef<typeof View>>(null);
   const place = (_: LayoutChangeEvent) => {
     stage.current?.measureInWindow((_x: number, y: number) => {
-      const block = PACK.height + STRIP + 40;
-      const top = y - 10;
-      const free = screenH - bottom - top;
-      dy.value = top + Math.max(0, (free - block) / 2) - (y + OPEN - STRIP);
+      dy.value = screenH / 2 - (y + OPEN - STRIP + (PACK.height + STRIP) / 2);
+      setHintTop(screenH - Math.max(bottom, 16) - 28 - y);
     });
   };
   const group = useAnimatedStyle(() => {
@@ -265,6 +264,8 @@ export default function CardPack({
             <View style={styles.body}>
               <Shadow />
               <Body />
+              {/* Le contour brodé, comme les cadres et les notes */}
+              <StitchBorder radius={14} inset={12} color="rgba(72,43,36,0.42)" weight={2.4} />
               <View style={styles.front} pointerEvents="none">
                 <Text style={[styles.title, accentHeadroom(TITLE)]}>
                   {'Ton profil\nde '}
@@ -274,13 +275,14 @@ export default function CardPack({
             </View>
           </Animated.View>
         </GestureDetector>
-          {!open && (
-          <Animated.View entering={rise(1300)} exiting={FadeOut.duration(250)} style={styles.hint} pointerEvents="none">
-            <Text style={styles.hintText}>Glisse pour ouvrir</Text>
-            <ChevronsRight size={16} color="rgba(251,243,234,0.7)" />
-          </Animated.View>
-        )}
-      </Animated.View>
+        </Animated.View>
+
+      {!open && hintTop !== null && (
+        <Animated.View entering={rise(1300)} exiting={FadeOut.duration(250)} style={[styles.hint, { top: hintTop }]} pointerEvents="none">
+          <Text style={styles.hintText}>Glisse pour ouvrir</Text>
+          <ChevronsRight size={16} color="rgba(251,243,234,0.7)" />
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -356,7 +358,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    top: OPEN + PACK.height + 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

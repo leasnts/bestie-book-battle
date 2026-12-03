@@ -17,7 +17,6 @@ import { Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput,
 import Animated, {
   Easing,
   FadeIn,
-  FadeOut,
   Keyframe,
   useAnimatedProps,
   useSharedValue,
@@ -394,13 +393,10 @@ export function ProfileSlide({ data, onNext }: { data: BookWrapped; onNext: () =
   return (
     <Centered bottom={0}>
       <View style={styles.packTitle}>
-        {open ? (
-          <Animated.Text key="open" entering={rise(FLIP_AFTER_OPEN + 300)} style={[styles.overline, { color: CREAM }]}>
+        {/* Pochette fermée : pas de titre, elle parle d'elle-même */}
+        {open && (
+          <Animated.Text entering={rise(FLIP_AFTER_OPEN + 300)} style={[styles.overline, { color: CREAM }]}>
             Sur ce livre, t’étais
-          </Animated.Text>
-        ) : (
-          <Animated.Text key="pack" entering={rise()} exiting={FadeOut.duration(250)} style={[styles.overline, { color: CREAM }]}>
-            Ta carte est arrivée
           </Animated.Text>
         )}
       </View>
