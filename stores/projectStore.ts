@@ -17,10 +17,9 @@ import { Challenge, ChallengeWithParticipants, MyBookProgress } from '../types/s
 import {
   createChallenge,
   getChallengeById,
-  getChallengeByInviteCode,
   getUserChallenges,
   getMyBookProgress,
-  joinChallenge as dbJoinChallenge,
+  joinChallengeByCode as dbJoinChallengeByCode,
   getChallengeWithParticipants,
   updateChallenge,
   deleteChallenge,
@@ -54,8 +53,7 @@ interface ProjectStore {
   ) => Promise<Challenge>;
 
   // Actions - Rejoindre
-  joinChallenge: (challengeId: string, userId: string) => Promise<void>;
-  joinChallengeByCode: (code: string, userId: string) => Promise<Challenge>;
+  joinChallengeByCode: (code: string) => Promise<Challenge>;
 
   // Actions - Chargement
   loadUserChallenges: (userId: string) => Promise<void>;
@@ -159,78 +157,33 @@ export const useProjectStore = create<ProjectStore>()(
     }
   },
 
-  // ===== Action : Rejoindre un challenge =====
+  // ===== Action : Rejoindre une lecture =====
   /**
-   * Rejoindre un challenge par son ID
+   * Rejoindre une lecture avec son code d'invitation.
    *
-   * Utilisé dans l'onboarding "Rejoindre" quand on a déjà le challengeId
-   * (ex: après avoir scanné un QR ou cliqué sur un lien d'invitation).
+   * Le serveur vérifie le code (join_challenge) : on ne peut pas entrer dans
+   * une lecture en connaissant seulement son identifiant.
    *
-   * @param challengeId - L'ID du challenge à rejoindre
-   * @param userId - L'ID de l'utilisateur qui rejoint
+   * @param code - Le code d'invitation (6 chiffres)
+   * @returns La lecture rejointe
+   * @throws Erreur si le code ne mène nulle part
    */
-  joinChallenge: async (challengeId, userId) => {
+  joinChallengeByCode: async (code) => {
     set({ isLoading: true, error: null });
     try {
-      await dbJoinChallenge(challengeId, userId);
-
-      // Récupérer le challenge et l'ajouter à la liste
+      const challengeId = await dbJoinChallengeByCode(code);
+      if (!challengeId) throw new Error('Code d\'invitation invalide');
       const challenge = await getChallengeById(challengeId);
-      if (challenge) {
-        set((state) => {
-          const exists = state.challenges.some((c) => c.id === challenge.id);
-          return {
-            challenges: exists ? state.challenges : [challenge, ...state.challenges],
-            activeChallenge: exists ? state.activeChallenge : challenge,
-            isLoading: false,
-          };
-        });
-      } else {
-        set({ isLoading: false });
-      }
-    } catch (error: any) {
-      console.error('Join challenge error:', error);
-      set({ error: error.message, isLoading: false });
-      throw error;
-    }
-  },
+      if (!challenge) throw new Error('Lecture introuvable');
 
-  /**
-   * Rejoindre un challenge via son code d'invitation
-   * 
-   * Process :
-   * 1. Recherche le challenge par son code
-   * 2. Ajoute l'utilisateur comme participant
-   * 3. Crée la progression initiale
-   * 4. Ajoute le challenge à la liste
-   * 
-   * @param code - Le code d'invitation (6 caractères)
-   * @param userId - L'ID de l'utilisateur qui rejoint
-   * @returns Le challenge rejoint
-   * @throws Erreur si le code est invalide
-   */
-  joinChallengeByCode: async (code, userId) => {
-    set({ isLoading: true, error: null });
-    try {
-      // Trouver le challenge par son code
-      const challenge = await getChallengeByInviteCode(code);
-
-      if (!challenge) {
-        throw new Error('Code d\'invitation invalide');
-      }
-
-      // Rejoindre le challenge
-      await dbJoinChallenge(challenge.id, userId);
-
-      // Ajouter le challenge à la liste si pas déjà présent
       set((state) => {
         const exists = state.challenges.some((c) => c.id === challenge.id);
         return {
           challenges: exists ? state.challenges : [challenge, ...state.challenges],
+          activeChallenge: exists ? state.activeChallenge : challenge,
           isLoading: false,
         };
       });
-
       return challenge;
     } catch (error: any) {
       console.error('Join challenge error:', error);
