@@ -66,7 +66,7 @@ function slidesOf(data: BookWrapped): Slide[] {
   if (data.mates.length > 0) list.push({ id: 'groupe', bg: BG.red, dark: true, dur: 5000 });
   if (data.stats) {
     const red = RED_CARD.includes(data.stats.profile.key);
-    list.push({ id: 'profil', bg: red ? BG.chocolate : BG.red, dark: true, dur: 8000 });
+    list.push({ id: 'profil', bg: red ? BG.chocolate : BG.red, dark: true });
   }
   list.push({ id: 'note', bg: BG.butter, dark: false });
   list.push({ id: 'partage', bg: BG.chocolate, dark: true });
@@ -126,7 +126,6 @@ export default function WrappedScreen() {
   const variant = demo ? JSON.stringify(demoState) : '';
   const [index, setIndex] = useState(0);
   const progress = useSharedValue(0);
-
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState('');
   const [saving, setSaving] = useState(false);
@@ -236,7 +235,7 @@ export default function WrappedScreen() {
           {slide.id === 'jour' && <BigDaySlide data={data} />}
           {slide.id === 'carnet' && <NotesSlide data={data} />}
           {slide.id === 'groupe' && <GroupSlide data={data} />}
-          {slide.id === 'profil' && <ProfileSlide data={data} />}
+          {slide.id === 'profil' && <ProfileSlide data={data} onNext={() => go(index + 1)} />}
           {slide.id === 'note' && (
             <RateSlide
               rating={rating}

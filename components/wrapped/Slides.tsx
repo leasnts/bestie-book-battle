@@ -12,11 +12,12 @@
 
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
+  FadeOut,
   Keyframe,
   useAnimatedProps,
   useSharedValue,
@@ -34,7 +35,7 @@ import type { BookWrapped, WrappedMate } from '../../hooks/useBookWrapped';
 import { fonts, lowki, postIt, postItDeepOf } from '../../utils/constants';
 import { dayName, dayRange, ratingLabel, startOfDay } from '../../utils/wrapped';
 import Confetti from './Confetti';
-import ProfileCard from './ProfileCard';
+import CardPack, { FLIP_AFTER_OPEN } from './CardPack';
 import RatingStars from './RatingStars';
 import { CREAM, CREAM_FILL, GhostWord, INK, slam, useCountUp, rise, appear, EASE } from './parts';
 
@@ -381,15 +382,32 @@ export function GroupSlide({ data }: { data: BookWrapped }) {
 }
 
 // ─── Sur ce livre, t'étais… ─────────────────────────────────────────────────
-export function ProfileSlide({ data }: { data: BookWrapped }) {
+export function ProfileSlide({ data, onNext }: { data: BookWrapped; onNext: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    // La carte retournée, le tampon posé : un toucher passe à la suite
+    const t = setTimeout(() => setDone(true), FLIP_AFTER_OPEN + 3200);
+    return () => clearTimeout(t);
+  }, [open]);
   return (
     <Centered bottom={0}>
-      <Animated.Text entering={rise()} style={[styles.overline, { color: CREAM }]}>
-        Sur ce livre, t’étais
-      </Animated.Text>
-      <View style={styles.cardPlace}>
-        <ProfileCard stats={data.stats!} flipAt={700} />
+      <View style={styles.packTitle}>
+        {open ? (
+          <Animated.Text key="open" entering={rise(FLIP_AFTER_OPEN + 300)} style={[styles.overline, { color: CREAM }]}>
+            Sur ce livre, t’étais
+          </Animated.Text>
+        ) : (
+          <Animated.Text key="pack" entering={rise()} exiting={FadeOut.duration(250)} style={[styles.overline, { color: CREAM }]}>
+            Ta carte est arrivée
+          </Animated.Text>
+        )}
       </View>
+      <View style={styles.cardPlace}>
+        <CardPack stats={data.stats!} cover={data.cover} onOpen={() => setOpen(true)} />
+      </View>
+      {done && <Pressable style={StyleSheet.absoluteFill} onPress={onNext} accessibilityLabel="Diapo suivante" />}
     </Centered>
   );
 }
@@ -496,6 +514,9 @@ const styles = StyleSheet.create({
   },
   after: {
     marginTop: 22,
+  },
+  packTitle: {
+    height: 34,
   },
   overline: {
     fontFamily: fonts.display,

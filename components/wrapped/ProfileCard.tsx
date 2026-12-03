@@ -342,8 +342,11 @@ export default function ProfileCard({
   stats,
   stampDelay,
   flipAt,
+  still = false,
 }: {
   stats: WrappedStats;
+  /** Pas d'arrivée par le bas : la carte sort de sa pochette (CardPack) */
+  still?: boolean;
   /** Quand le tampon tombe ; par défaut, une fois la carte remplie */
   stampDelay?: number;
   /** La carte arrive face cachée et se retourne à ce moment (ms) */
@@ -372,7 +375,7 @@ export default function ProfileCard({
   return (
     <Start.Provider value={g}>
       <View style={styles.place}>
-        <Animated.View entering={rise(0, 800)}>
+        <Animated.View entering={still ? undefined : rise(0, 800)}>
           <Animated.View style={[styles.card, styles.face, frontStyle]}>
             <LinearGradient
               colors={red ? [lowki.red.light, '#6f1c2c'] : [lowki.chocolate.light, '#1f120e']}
