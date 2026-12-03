@@ -23,7 +23,7 @@ import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming, Easing,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlassButton from '../components/ui/GlassButton';
 import { CoverImage } from '../components/ui/BookCover';
-import { RED_CARD } from '../components/wrapped/ProfileCard';
+import { CARD_LOOKS } from '../utils/cards';
 import { BG, CREAM, CREAM_FILL, INK, WASH } from '../components/wrapped/parts';
 import {
   BigDaySlide,
@@ -65,8 +65,9 @@ function slidesOf(data: BookWrapped): Slide[] {
   if (data.notes.count > 0) list.push({ id: 'carnet', bg: BG.chocolate, dark: true, dur: 6000 });
   if (data.mates.length > 0) list.push({ id: 'groupe', bg: BG.red, dark: true, dur: 5000 });
   if (data.stats) {
-    const red = RED_CARD.includes(data.stats.profile.key);
-    list.push({ id: 'profil', bg: red ? BG.chocolate : BG.red, dark: true });
+    // Le fond prend l'autre couleur que la carte, pour qu'elle ressorte
+    const stage = CARD_LOOKS[data.stats.profile.key].stage;
+    list.push({ id: 'profil', bg: stage === 'red' ? BG.red : BG.chocolate, dark: true });
   }
   list.push({ id: 'note', bg: BG.butter, dark: false });
   list.push({ id: 'partage', bg: BG.chocolate, dark: true });

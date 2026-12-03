@@ -25,8 +25,6 @@ export interface WrappedProfile {
   about: string;
   /** Dans mon cas : le chiffre qui me range dans ce personnage */
   line: string;
-  /** Le même pour la carte : ce qu'il compte en petites capitales, et le chiffre en gros */
-  stat: { label: string; value: string };
 }
 
 /** Le portrait de chaque personnage, pareil pour tout le monde */
@@ -61,6 +59,22 @@ export interface WrappedStats {
   usualDays: number | null;
   /** Ce que j'ai lu en tout, pour la moyenne par jour */
   read: number;
+  /** Combien de fois j'ai enregistré ma page (une séance de lecture) */
+  sessions: number;
+  /** Le plus gros bond d'une seule séance */
+  bigSession: number;
+  /** La plus longue série de jours lus d'affilée */
+  longestStreak: number;
+  /** L'heure où j'ai lu le plus de pages (0 à 23) */
+  peakHour: number;
+  /** Les nuits (22 h → 4 h, comptées au soir) où j'ai lu, et la plus grosse */
+  nights: number;
+  bigNight: number;
+  /** Les week-ends où j'ai lu au moins une page */
+  weekends: number;
+  /** Le phénix : lu avant la pause, et le jour du retour */
+  beforePause: number;
+  comeback: Date | null;
   unit: 'pages' | '%';
   profile: WrappedProfile;
 }
@@ -125,7 +139,55 @@ export function wrappedStats(
   });
   const afterPause = longestPause > 0 ? days - pauseEnd : 0;
 
-  const stats = { days, readingDays, firstDay, lastDay, daily, bigDay, hours, weekdays, longestPause, afterPause, usualDays, read, unit };
+  const sessions = real.length;
+  const bigSession = Math.max(...real.map((r) => r.pages));
+  let longestStreak = 0;
+  let run = 0;
+  for (const pages of perDay) {
+    run = pages > 0 ? run + 1 : 0;
+    longestStreak = Math.max(longestStreak, run);
+  }
+  const peakHour = hours.indexOf(Math.max(...hours));
+  // Une nuit compte pour le soir où elle commence : 1 h du matin, c'est encore la veille
+  const perNight = new Map<number, number>();
+  for (const r of real) {
+    const h = r.at.getHours();
+    if (h < 22 && h >= 4) continue;
+    const evening = startOfDay(new Date(r.at.getTime() - (h < 4 ? DAY : 0))).getTime();
+    perNight.set(evening, (perNight.get(evening) ?? 0) + r.pages);
+  }
+  const weekendSet = new Set<number>();
+  for (const r of real) {
+    const w = weekday(r.at);
+    if (w >= 5) weekendSet.add(startOfDay(new Date(r.at.getTime() - (w - 5) * DAY)).getTime());
+  }
+  const beforePause = longestPause > 0 ? perDay.slice(0, pauseEnd).reduce((a, b) => a + b, 0) : 0;
+  const comeback = longestPause > 0 ? new Date(firstDay.getTime() + pauseEnd * DAY) : null;
+
+  const stats = {
+    days,
+    readingDays,
+    firstDay,
+    lastDay,
+    daily,
+    bigDay,
+    hours,
+    weekdays,
+    longestPause,
+    afterPause,
+    usualDays,
+    read,
+    unit,
+    sessions,
+    bigSession,
+    longestStreak,
+    peakHour,
+    nights: perNight.size,
+    bigNight: Math.max(0, ...perNight.values()),
+    weekends: weekendSet.size,
+    beforePause,
+    comeback,
+  };
   const profile = pickProfile(stats, stats);
   return { ...stats, profile: { ...profile, about: PROFILE_ABOUT[profile.key] } };
 }
@@ -149,7 +211,6 @@ function pickProfile(
       key: 'phenix',
       name: 'Le phénix',
       line: `Une pause de ${pause}, puis fini en ${s.afterPause} jour${s.afterPause > 1 ? 's' : ''}`,
-      stat: weeks >= 2 ? { label: 'Semaines de pause', value: String(weeks) } : { label: 'Jours de pause', value: String(s.longestPause) },
     };
   }
   if (share(night) >= 50) {
@@ -157,7 +218,6 @@ function pickProfile(
       key: 'chouette',
       name: 'La chouette',
       line: `${share(night)} % de tes pages entre 22 h et 4 h`,
-      stat: { label: 'Pages la nuit', value: `${share(night)} %` },
     };
   }
   if (s.days <= 5 || (usualDays && s.days * 2 <= usualDays)) {
@@ -169,12 +229,6 @@ function pickProfile(
         faster >= 2
           ? `Lu en ${s.days} jour${s.days > 1 ? 's' : ''}, ${faster}× plus vite que d'habitude`
           : `Lu en ${s.days} jour${s.days > 1 ? 's' : ''}, sans lever le nez`,
-      stat:
-        faster >= 2
-          ? { label: 'Fois plus vite', value: `${faster}×` }
-          : unit === 'pages'
-            ? { label: 'Pages par jour', value: String(Math.round(read / s.days)) }
-            : { label: 'Du livre par jour', value: `${Math.round(read / s.days)} %` },
     };
   }
   if (bigDays >= 2) {
@@ -182,7 +236,6 @@ function pickProfile(
       key: 'machine',
       name: 'La machine',
       line: `${bigDays} jours à plus de ${bigLine} ${unitWord}`,
-      stat: { label: unit === 'pages' ? `Jours à +${bigLine} pages` : `Jours à +${bigLine} %`, value: String(bigDays) },
     };
   }
   if (s.days >= 7 && share(weekend) >= 60) {
@@ -190,14 +243,12 @@ function pickProfile(
       key: 'couette',
       name: 'La couette',
       line: `${share(weekend)} % de tes pages le samedi et le dimanche`,
-      stat: { label: 'Pages le week-end', value: `${share(weekend)} %` },
     };
   }
   return {
     key: 'fourmi',
     name: 'La fourmi',
     line: `${s.readingDays} jours de lecture, un peu à chaque fois`,
-    stat: { label: 'Jours de lecture', value: String(s.readingDays) },
   };
 }
 

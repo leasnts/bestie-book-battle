@@ -42,9 +42,8 @@ import { StitchBorder } from '../ui/Stitch';
 import { ACCENT_SCALE, accentHeadroom } from '../ui/AccentWord';
 import { LOGO_EYES_PATH } from '../brand/logoEyesPath';
 import CollectibleCard, { CARD, STAMP } from '../cards/CollectibleCard';
-import { profileCard, profileStamp } from '../../utils/cards';
+import { profileBack, profileCard, profileFront } from '../../utils/cards';
 import type { BookWrapped } from '../../hooks/useBookWrapped';
-import CardStats from './CardStats';
 import { EASE, INK, rise } from './parts';
 
 const PACK = { width: 350, height: 480 };
@@ -250,10 +249,10 @@ export default function CardPack({ data, onOpen }: { data: BookWrapped; onOpen?:
           <Animated.View style={[styles.card, card]}>
             <CollectibleCard
               card={profileCard(stats.profile.key)}
-              stats={[stats.profile.stat, { label: 'Lu en', value: `${stats.days} j` }]}
+              stats={profileFront(stats)}
+              backStats={profileBack(stats)}
+              book={{ cover: data.cover, title: data.book.book_title, author: data.book.book_author }}
               edition={String(stats.lastDay.getFullYear())}
-              back={<CardStats data={data} />}
-              stamp={profileStamp(stats.profile.key)}
               flipAt={FLIP_AFTER_OPEN}
               still
             />
