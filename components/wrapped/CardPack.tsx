@@ -76,16 +76,15 @@ const STRIP_PATH = `M10 0H${W - 10}A10 10 0 0 1 ${W} 10V${STRIP - NOTCH}A${NOTCH
 /** Le corps : l'autre quart de trou en haut de chaque côté, coins ronds en bas */
 const BODY_PATH = `M${NOTCH} 0H${W - NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${W} ${NOTCH}V${H - 14}A14 14 0 0 1 ${W - 14} ${H}H14A14 14 0 0 1 0 ${H - 14}V${NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${NOTCH} 0Z`;
 
-/** La couture qui fait tout le tour, à SEAM du bord, et suit les découpes */
+/** La couture du corps de la pochette, à SEAM du bord : elle suit les découpes et ferme sur la déchirure */
 const SEAM = 11;
 const SEAM_W = 2.4;
-const SEAM_COLOR = 'rgba(72,43,36,0.42)';
+const SEAM_COLOR = 'rgba(72,43,36,0.28)';
 const SEAM_DASH = `0 ${(2.8 * SEAM_W) / STITCH.width}`;
 /** Le cercle de la découpe, agrandi de la couture */
 const SR = NOTCH + SEAM;
 /** Où la couture des côtés rejoint celle de la découpe */
 const SJ = Math.sqrt(SR * SR - SEAM * SEAM);
-const STRIP_SEAM = `M${SR} ${STRIP}A${SR} ${SR} 0 0 0 ${SEAM} ${STRIP - SJ}V${SEAM + 4}A4 4 0 0 1 ${SEAM + 4} ${SEAM}H${W - SEAM - 4}A4 4 0 0 1 ${W - SEAM} ${SEAM + 4}V${STRIP - SJ}A${SR} ${SR} 0 0 0 ${W - SR} ${STRIP}`;
 const BODY_SEAM = `M${W - SR} 0A${SR} ${SR} 0 0 0 ${W - SEAM} ${SJ}V${H - SEAM - 4}A4 4 0 0 1 ${W - SEAM - 4} ${H - SEAM}H${SEAM + 4}A4 4 0 0 1 ${SEAM} ${H - SEAM - 4}V${SJ}A${SR} ${SR} 0 0 0 ${SR} 0`;
 /** La ligne brodée de la déchirure, d'une découpe à l'autre */
 const TEAR_SEAM = `M${SR} 3H${W - SR}`;
@@ -121,9 +120,8 @@ function Strip() {
       </Defs>
       <Path d={STRIP_PATH} fill="url(#foilStrip)" />
       {Array.from({ length: n }, (_, i) => (
-        <Line key={i} x1={3 + i * 6} y1={0} x2={3 + i * 6} y2={6} stroke="rgba(72,43,36,0.16)" strokeWidth={1.4} />
+        <Line key={i} x1={3 + i * 6} y1={0} x2={3 + i * 6} y2={10} stroke="rgba(72,43,36,0.16)" strokeWidth={1.4} />
       ))}
-      <Seam d={STRIP_SEAM} />
     </Svg>
   );
 }
