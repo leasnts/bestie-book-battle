@@ -93,9 +93,18 @@ export function InkStamp({
   delay,
   angle = -10,
   small = false,
+  big = false,
+  color = colors.accent,
+  entering,
   style,
 }: {
+  /** Une autre arrivée que la chute écrasée (le récap : il se pose sans rebond) */
+  entering?: React.ComponentProps<typeof Animated.View>['entering'];
   label: string;
+  /** Plus grand, pour une date en vedette (le récap de fin de livre) */
+  big?: boolean;
+  /** L'encre : rouge par défaut, crème sur un fond rouge */
+  color?: string;
   /** Plus petit, pour se poser dans un coin */
   small?: boolean;
   delay: number;
@@ -103,19 +112,19 @@ export function InkStamp({
   angle?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { style: stamp } = useStamp({ fallAfter: delay, height: 0, grow: 0.9 });
+  const { style: stamp } = useStamp({ fallAfter: entering ? undefined : delay, height: 0, grow: 0.9 });
   // Chaque coup de tampon a son empreinte
   const [print] = useState(() => ({ ink: INK[Math.floor(Math.random() * INK.length)], flip: Math.random() < 0.5 }));
   return (
     <Animated.View style={[styles.place, { transform: [{ rotate: `${angle}deg` }] }, style]} pointerEvents="none">
-      <Animated.View style={stamp}>
+      <Animated.View style={stamp} entering={entering}>
         <MaskedView
           maskElement={
             <Image source={print.ink} style={[StyleSheet.absoluteFill, print.flip && styles.flip]} contentFit="fill" />
           }
         >
-          <View style={[styles.frame, small && styles.frameSmall]}>
-            <Text style={[styles.label, small && styles.small]}>{label}</Text>
+          <View style={[styles.frame, small && styles.frameSmall, big && styles.frameBig, { borderColor: color }]}>
+            <Text style={[styles.label, small && styles.small, big && styles.big, { color }]}>{label}</Text>
           </View>
         </MaskedView>
       </Animated.View>
@@ -140,6 +149,16 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     paddingHorizontal: 8,
     paddingVertical: 3,
+  },
+  frameBig: {
+    borderWidth: 3.5,
+    borderRadius: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  big: {
+    fontSize: 24,
+    letterSpacing: 2,
   },
   /** Le mot du petit tampon */
   small: {

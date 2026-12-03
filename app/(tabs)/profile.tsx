@@ -24,7 +24,7 @@
 
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ChevronRightIcon, PencilIcon, PlayIcon, SettingsIcon } from 'lucide-react-native';
+import { ChevronRightIcon, PartyPopperIcon, PencilIcon, PlayIcon, SettingsIcon } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,7 +48,7 @@ import { myCoverUrl } from '../../services/myEdition';
 import { getMyReadingDays } from '../../services/supabase/database';
 import { useAuthStore } from '../../stores/authStore';
 import { useProjectStore } from '../../stores/projectStore';
-import { accentGradient, borderRadius, colors, creamAlpha, fonts, fontSize, glassVeil, lowki, spacing } from '../../utils/constants';
+import { accentGradient, borderRadius, colors, creamAlpha, fonts, fontSize, glassVeil, lowki, ROUND_BUTTON_SIZE, spacing } from '../../utils/constants';
 import { readingOf } from '../../utils/library';
 import { resolvePhotoSource } from '../../utils/profilePhoto';
 import { longestStreak } from '../../utils/streak';
@@ -149,6 +149,15 @@ export default function ProfileScreen() {
               onPress={() => router.push('/auth/login')}
               accessibilityLabel="Rejouer l’onboarding"
               style={[styles.replayButton, { top: insets.top + spacing.sm }]}
+            />
+          )}
+          {/* Rejouer le récap de fin de livre (#258) sur mon dernier livre fini : build de dev seulement */}
+          {__DEV__ && (finished[0] ?? challenges[0]) && (
+            <GlassButton
+              icon={PartyPopperIcon}
+              onPress={() => router.push({ pathname: '/wrapped', params: { id: (finished[0] ?? challenges[0]).id, demo: '1' } })}
+              accessibilityLabel="Rejouer le récap de fin de livre"
+              style={[styles.wrappedButton, { top: insets.top + spacing.sm }]}
             />
           )}
           {/* La photo ronde, dans un anneau de verre nu (sans voile crème) au liseré des boutons en verre */}
@@ -421,6 +430,10 @@ const styles = StyleSheet.create({
   replayButton: {
     position: 'absolute',
     left: spacing.lg,
+  },
+  wrappedButton: {
+    position: 'absolute',
+    left: spacing.lg + ROUND_BUTTON_SIZE + spacing.sm,
   },
   photoRing: {
     width: PHOTO + 2 * PHOTO_RING,
