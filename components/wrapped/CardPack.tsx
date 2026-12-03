@@ -250,7 +250,8 @@ export default function CardPack({ data, onOpen }: { data: BookWrapped; onOpen?:
           <Animated.View style={[styles.card, card]}>
             <CollectibleCard
               card={profileCard(stats.profile.key)}
-              mine={{ value: stats.profile.value, label: stats.profile.label }}
+              stats={[stats.profile.stat, { label: 'Lu en', value: `${stats.days} j` }]}
+              edition={String(stats.lastDay.getFullYear())}
               back={<CardStats data={data} />}
               stamp={profileStamp(stats.profile.key)}
               flipAt={FLIP_AFTER_OPEN}

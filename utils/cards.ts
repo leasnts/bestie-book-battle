@@ -20,8 +20,10 @@ export type SeriesKey = 'profils';
 
 export interface CardSeries {
   key: SeriesKey;
-  /** En haut de la carte, en petites capitales */
+  /** Le nom de la série, pour la lecture d'écran */
   label: string;
+  /** Sur la tranche de la carte : le début, puis le mot d'accent en Welcome Valentines (sans accent : la police n'en a pas) */
+  spine: { lead: string; accent: string };
   /** Les cartes de la série, dans l'ordre de leur numéro */
   cards: string[];
 }
@@ -46,7 +48,7 @@ export interface CollectibleCardData {
 const PROFILE_ORDER: ProfileKey[] = ['chouette', 'chrono', 'machine', 'fourmi', 'couette', 'phenix'];
 
 export const SERIES: Record<SeriesKey, CardSeries> = {
-  profils: { key: 'profils', label: 'Profil de lecture', cards: PROFILE_ORDER },
+  profils: { key: 'profils', label: 'Profil de lecture', spine: { lead: 'profil de', accent: 'lecture' }, cards: PROFILE_ORDER },
 };
 
 const PROFILE_NAMES: Record<ProfileKey, string> = {
