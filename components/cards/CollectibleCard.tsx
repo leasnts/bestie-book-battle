@@ -416,7 +416,6 @@ function CardBack({ card, stats, book, edition, sheen }: { card: CollectibleCard
           <View style={styles.book}>
             {book.cover && <CoverImage uri={book.cover} style={styles.cover} />}
             <View style={styles.bookWords}>
-              <Text style={[styles.bookLabel, { color: look.soft }]}>LE LIVRE</Text>
               <Text style={[styles.title, { color: look.ink }]} numberOfLines={2}>
                 {keepLinesTogether(book.title)}
               </Text>
@@ -645,7 +644,8 @@ const styles = StyleSheet.create({
     right: PAD + 6,
     top: 0,
     bottom: 0,
-    paddingTop: 28,
+    // Assez bas pour que le nom ne frôle pas le coin arrondi
+    paddingTop: 52,
   },
   about: {
     marginTop: 4,
@@ -667,9 +667,10 @@ const styles = StyleSheet.create({
     paddingRight: 10,
     flexDirection: 'row',
   },
+  // Sous l'onglet, la tranche se resserre : le livre prend toute la largeur
   book: {
     position: 'absolute',
-    left: 0,
+    left: NARROW + 16 - (WIDE + 18),
     right: 0,
     bottom: 22,
     flexDirection: 'row',
@@ -684,13 +685,7 @@ const styles = StyleSheet.create({
   bookWords: {
     flex: 1,
   },
-  bookLabel: {
-    fontFamily: fonts.bodyExtraBold,
-    fontSize: 9.5,
-    letterSpacing: 1.3,
-  },
   title: {
-    marginTop: 4,
     fontFamily: fonts.bodyBold,
     fontSize: 14,
     lineHeight: 18,
