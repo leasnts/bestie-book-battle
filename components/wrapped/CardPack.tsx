@@ -43,7 +43,7 @@ import Svg, { ClipPath, Defs, FeGaussianBlur, Filter, G, Line, LinearGradient as
 import { buzz } from '../../utils/feel';
 import { fonts, lowki } from '../../utils/constants';
 import type { WrappedStats } from '../../utils/wrapped';
-import { STITCH } from '../ui/NoteSticker';
+import { StitchBorder } from '../ui/Stitch';
 import { ACCENT_SCALE, accentHeadroom } from '../ui/AccentWord';
 import { LOGO_EYES_PATH } from '../brand/logoEyesPath';
 import ProfileCard, { CARD, STAMP } from './ProfileCard';
@@ -75,23 +75,6 @@ const H = PACK.height;
 const STRIP_PATH = `M10 0H${W - 10}A10 10 0 0 1 ${W} 10V${STRIP - NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${W - NOTCH} ${STRIP}H${NOTCH}A${NOTCH} ${NOTCH} 0 0 0 0 ${STRIP - NOTCH}V10A10 10 0 0 1 10 0Z`;
 /** Le corps : l'autre quart de trou en haut de chaque côté, coins ronds en bas */
 const BODY_PATH = `M${NOTCH} 0H${W - NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${W} ${NOTCH}V${H - 14}A14 14 0 0 1 ${W - 14} ${H}H14A14 14 0 0 1 0 ${H - 14}V${NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${NOTCH} 0Z`;
-
-/** La couture du corps de la pochette, à SEAM du bord : elle suit les découpes et ferme sur la déchirure */
-const SEAM = 11;
-const SEAM_W = 2.4;
-const SEAM_COLOR = 'rgba(72,43,36,0.28)';
-const SEAM_DASH = `0 ${(2.8 * SEAM_W) / STITCH.width}`;
-/** Le cercle de la découpe, agrandi de la couture */
-const SR = NOTCH + SEAM;
-/** Où la couture des côtés rejoint celle de la découpe */
-const SJ = Math.sqrt(SR * SR - SEAM * SEAM);
-const BODY_SEAM = `M${W - SR} 0A${SR} ${SR} 0 0 0 ${W - SEAM} ${SJ}V${H - SEAM - 4}A4 4 0 0 1 ${W - SEAM - 4} ${H - SEAM}H${SEAM + 4}A4 4 0 0 1 ${SEAM} ${H - SEAM - 4}V${SJ}A${SR} ${SR} 0 0 0 ${SR} 0`;
-/** La ligne brodée de la déchirure, d'une découpe à l'autre */
-const TEAR_SEAM = `M${SR} 3H${W - SR}`;
-
-function Seam({ d }: { d: string }) {
-  return <Path d={d} fill="none" stroke={SEAM_COLOR} strokeWidth={SEAM_W} strokeDasharray={SEAM_DASH} strokeLinecap="round" />;
-}
 
 /** Les yeux de chapi, énormes et à peine là, en fond */
 const EYES_W = 470;
@@ -150,8 +133,6 @@ function Body({ tiltX }: { tiltX: SharedValue<number> }) {
         </ClipPath>
       </Defs>
       <Path d={BODY_PATH} fill="url(#foilBody)" />
-      <Seam d={BODY_SEAM} />
-      <Seam d={TEAR_SEAM} />
       <G clipPath="url(#bodyClip)">
         <Path d={LOGO_EYES_PATH} transform={EYES_T} fill={INK} opacity={0.04} />
         {!reduced && (
@@ -320,6 +301,8 @@ export default function CardPack({
             <View style={styles.body}>
               <Shadow />
               <Body tiltX={tiltX} />
+              {/* Le contour brodé, un rectangle sur le corps, comme les cadres et les notes */}
+              <StitchBorder radius={14} inset={12} color="rgba(72,43,36,0.28)" weight={2.4} />
               <View style={styles.front} pointerEvents="none">
                 <Text style={[styles.title, accentHeadroom(TITLE)]}>
                   {'Ton profil\nde '}
