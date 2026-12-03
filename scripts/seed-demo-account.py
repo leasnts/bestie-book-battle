@@ -2,7 +2,7 @@
 """
 Compte vitrine : remplit le compte de Lea (« lili ») comme celui d'une lectrice active.
 
-    python3 scripts/seed-demo-account.py > /tmp/seed.sql   # puis exécuter le SQL
+    DEMO_USER_ID=… python3 scripts/seed-demo-account.py > /tmp/seed.sql   # puis exécuter le SQL
 
 - Depuis le 2026-11-26, la bibliothèque de lili est sa vraie bibliothèque : seul Fourth Wing
   (le livre modèle, en cours avec les 4 amis de test) est recréé. Ses autres livres ne sont pas touchés.
@@ -13,13 +13,15 @@ Compte vitrine : remplit le compte de Lea (« lili ») comme celui d'une lectric
 
 import datetime as dt
 import random
+import os
 import uuid
 
 random.seed(7)
 TODAY = dt.date.today()
 NS = uuid.UUID("de300000-0000-4000-a000-000000000000")
 
-ME = "9b8c837f-0755-4d7a-972f-37cbe51395c1"
+# Le compte de démo (lili) : son id auth, passé par l'environnement
+ME = os.environ["DEMO_USER_ID"]
 EMMA = "aaaaaaaa-1111-4000-a000-000000000001"
 LUCAS = "aaaaaaaa-1111-4000-a000-000000000002"
 CHLOE = "aaaaaaaa-1111-4000-a000-000000000003"
@@ -38,7 +40,7 @@ def day(n):
 
 def ts(d, h, m=0):
     # Aujourd'hui : tout se passe juste après minuit (UTC), jamais dans le futur, même
-    # quand le gel nocturne (scripts/showcase-freeze.sql) remet le compte à 00 h 01
+    # quand le gel nocturne (supabase/legacy/showcase-freeze.sql) remet le compte à 00 h 01
     if d == TODAY:
         return f"{TODAY.isoformat()} 00:00:{m % 60:02d}+00"
     return f"{d.isoformat()} {h:02d}:{m:02d}:00+01"

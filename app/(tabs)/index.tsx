@@ -20,7 +20,6 @@ import { useClubStore } from '../../stores/clubStore';
 import { useExploreStore } from '../../stores/exploreStore';
 import ClubAvatar from '../../components/ui/ClubAvatar';
 import PressableScale from '../../components/ui/PressableScale';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -339,13 +338,6 @@ export default function HomeScreen() {
       .catch(() => {});
   }, [myStreakInfo.broken, myStreakInfo.challengeId, myStreakInfo.lastStreakDate, myStreakInfo.goal, myStreakInfo.days, myStreakInfo.state]);
 
-  // Progression moyenne du groupe (basée sur les pourcentages individuels)
-  const averagePercentage = participantsMatchChallenge
-    ? Math.round(
-        participants.reduce((acc, p) => acc + (p.percentage || 0), 0) / participants.length
-      )
-    : 0;
-
   // ===== Callback quand l'utilisateur scrolle le picker de pages =====
   const handlePageChange = useCallback((page: number) => {
     setCurrentPageInput(page);
@@ -640,7 +632,7 @@ export default function HomeScreen() {
       ) : !_hasHydrated || (challenges.length === 0 && challengesLoading) ? (
         /* ═══════════ ÉTAT CHARGEMENT : persist pas encore prêt OU fetch en cours sans cache ═══════════ */
         <View style={styles.emptyStateContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={colors.dark900} />
           <Text style={[styles.emptyStateSubtitle, { marginTop: 16 }]}>
             Chargement de tes projets…
           </Text>

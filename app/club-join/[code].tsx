@@ -86,7 +86,7 @@ export default function ClubJoinRoute() {
   if (club === null) {
     return (
       <SheetPage title="Code inconnu">
-        <Text style={styles.line}>Vérifie le code avec la personne qui t'invite</Text>
+        <Text style={styles.line}>Vérifie le code avec la personne qui t’invite</Text>
         <SheetFooter>
           <Button3D variant="secondary" onPress={() => router.replace('/club-code')}>
             Retaper le code

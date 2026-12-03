@@ -77,10 +77,7 @@ import { filterNotes, useCarnetViewStore } from '../stores/carnetViewStore';
 import { carnetSort } from './carnetSorts';
 import { useProgressStore } from '../stores/progressStore';
 import { useProjectStore } from '../stores/projectStore';
-import {
-  ANNOTATION_CATEGORIES,
-  positionFromPage,
-} from '../utils/annotations';
+import { positionFromPage } from '../utils/annotations';
 import {
   accentGradient,
   borderRadius,
@@ -184,8 +181,6 @@ export default function Carnet({ mode }: { mode: CarnetMode }) {
   const sort = useCarnetViewStore((s) => s.sort);
   const people = useCarnetViewStore((s) => s.people);
   const categories = useCarnetViewStore((s) => s.categories);
-  const togglePerson = useCarnetViewStore((s) => s.togglePerson);
-  const toggleCategory = useCarnetViewStore((s) => s.toggleCategory);
   const resetView = useCarnetViewStore((s) => s.reset);
   useEffect(() => {
     resetView();

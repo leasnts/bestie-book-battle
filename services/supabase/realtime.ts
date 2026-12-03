@@ -7,20 +7,13 @@
  */
 
 import { supabase } from '../../supabaseConfig';
-import { RealtimeChannel } from '@supabase/supabase-js';
+import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import {
   UserProgress,
   ProgressHistory,
 } from '../../types/supabase';
 
 export type RealtimeEvent = 'INSERT' | 'UPDATE' | 'DELETE' | '*';
-
-interface RealtimePayload<T = any> {
-  eventType: RealtimeEvent;
-  new: T;
-  old: T;
-  errors: any;
-}
 
 const activeChannels = new Map<string, RealtimeChannel>();
 
@@ -76,9 +69,9 @@ export function subscribeToChallengeProgress(
         table: 'user_progress',
         filter: `challenge_id=eq.${challengeId}`,
       },
-      (payload: RealtimePayload<UserProgress>) => {
-        const old = payload.eventType === 'UPDATE' ? payload.old : null;
-        onUpdate(payload.new, payload.eventType, old);
+      (payload: RealtimePostgresChangesPayload<UserProgress>) => {
+        const old = payload.eventType === 'UPDATE' ? (payload.old as UserProgress) : null;
+        onUpdate(payload.new as UserProgress, payload.eventType, old);
       }
     )
     .subscribe();
@@ -115,8 +108,8 @@ export function subscribeToChallengeHistory(
         table: 'progress_history',
         filter: `challenge_id=eq.${challengeId}`,
       },
-      (payload: RealtimePayload<ProgressHistory>) => {
-        onNewEntry(payload.new);
+      (payload: RealtimePostgresChangesPayload<ProgressHistory>) => {
+        onNewEntry(payload.new as ProgressHistory);
       }
     )
     .subscribe();

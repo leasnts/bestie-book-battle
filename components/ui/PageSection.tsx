@@ -18,7 +18,7 @@
  */
 
 import { CheckIcon, RotateCcwIcon } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { spacing } from '../../utils/constants';

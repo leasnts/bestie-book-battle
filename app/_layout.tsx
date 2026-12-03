@@ -9,9 +9,6 @@
  * C'est le point d'entrée de toute la navigation de l'app.
  */
 
-// import StorybookUIRoot from '../.rnstorybook/index';
-const SHOW_STORYBOOK = false;
-
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useClubStore } from '../stores/clubStore';
 import { useExploreStore } from '../stores/exploreStore';
@@ -34,6 +31,7 @@ import { firstStep } from '../utils/onboardingFlow';
 import { sheetScreenOptions } from '../components/ui/SheetHeader';
 import NoticeHost from '../components/ui/NoticeHost';
 import { useFonts } from 'expo-font';
+import { useShallow } from 'zustand/react/shallow';
 
 // Désactivé : expo-splash-screen provoque des erreurs "No native splash screen
 // registered" quand on ouvre une Modal (nouveau view controller iOS). L'app
@@ -61,7 +59,6 @@ export {
   // Catch any errors thrown by the Layout component.
   ErrorBoundary
 } from 'expo-router';
-import { useShallow } from 'zustand/react/shallow';
 
 export const unstable_settings = {
   // Définit la route initiale
@@ -267,15 +264,6 @@ function RootLayoutNav() {
       <Stack.Screen
         name="(tabs)"
         options={{ headerShown: false }}
-      />
-
-      {/* Routes projet (stack) */}
-      <Stack.Screen
-        name="project"
-        options={{
-          headerShown: false,
-          animation: 'slide_from_right',
-        }}
       />
 
       {/* Page Activité — glisse depuis la droite (comportement Stack standard) */}

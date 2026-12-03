@@ -1,7 +1,7 @@
 /**
  * L'historique des notifs du groupe (#178), pour l'écran Activité.
  *
- * La source est le serveur (table `notifications`, scripts/notifications.sql) :
+ * La source est le serveur (table `notifications`, supabase/legacy/notifications.sql) :
  * ce qui a été envoyé, ou l'aurait été sans autorisation, limite du jour ou
  * réglage coupé. Seulement le groupe (une pote passe devant, le carnet) : le
  * rappel et le cap n'ont rien à raconter après coup.

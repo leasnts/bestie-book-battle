@@ -9,7 +9,6 @@
  */
 
 import { useCallback, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
 import { useAnnotationStore, type VoiceClip } from '../stores/annotationStore';
 import { useAuthStore } from '../stores/authStore';
 import { useProgressStore } from '../stores/progressStore';

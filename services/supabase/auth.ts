@@ -229,6 +229,8 @@ export async function createOrUpdateUserProfile(
       .select('*')
       .eq('id', userData.id)
       .maybeSingle();
+    // Lecture ratée (réseau) : surtout ne pas tenter de recréer un profil existant
+    if (fetchError) throw fetchError;
 
     const now = new Date().toISOString();
 
@@ -419,7 +421,7 @@ async function handleAuthChange(
         return;
       }
       callback(userProfile ?? null);
-    } catch (e) {
+    } catch {
       // Timeout ou réseau mort — on ignore silencieusement.
       // Le profil sera récupéré au prochain événement auth ou foreground.
       console.warn('Auth change: profile fetch timed out, ignoring');

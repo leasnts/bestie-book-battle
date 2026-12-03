@@ -52,7 +52,6 @@
  * sur les taches. Titre ferré à gauche, comme tous les titres de l'app.
  */
 
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ChevronLeftIcon, CircleXIcon, SearchIcon } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';

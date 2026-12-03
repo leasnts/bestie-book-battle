@@ -34,7 +34,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { deadlineFrom } from '../../services/onboarding';
 import { bookFormat, type OnboardingStore } from '../../stores/onboardingStore';
-import { borderRadius, colors, fonts, inkAlpha, lowki, paperFrameGradient, spacing } from '../../utils/constants';
+import { borderRadius, colors, fonts, inkAlpha, paperFrameGradient, spacing } from '../../utils/constants';
 import { FLIP_MS } from '../../utils/finishOnboarding';
 import BookCover, { COVER_RATIO } from '../ui/BookCover';
 import { InkStamp, STAMP_FALL } from '../ui/Stamp';

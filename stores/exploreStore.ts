@@ -2,13 +2,13 @@
  * Store de l'onglet Explorer
  *
  * - `favorites` : mes envies, les livres gardés pour plus tard. Elles sont sur
- *   le compte (table `wishes`, scripts/add-wishes.sql) : on change de
+ *   le compte (table `wishes`, supabase/legacy/add-wishes.sql) : on change de
  *   téléphone, on se reconnecte, elles sont là. Le téléphone en garde une copie
  *   (AsyncStorage) pour les afficher tout de suite, sans loader ; le compte la
  *   remplace dès qu'il répond.
  * - `monthlyShelves` : « Nouveautés » et « Populaire sur les réseaux », mises à
  *   jour chaque mois sans republier l'app (table `explore_shelves`,
- *   scripts/add-explore-shelves.sql). Copie gardée sur le téléphone : l'onglet
+ *   supabase/legacy/add-explore-shelves.sql). Copie gardée sur le téléphone : l'onglet
  *   s'affiche tout de suite, la liste intégrée sert tant qu'il n'y en a pas.
  * - `selectedBook` : le livre dont la fiche est ouverte (route /explore-book).
  *   Passé par le store plutôt que par l'URL : une URL de couverture est longue

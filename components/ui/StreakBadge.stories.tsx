@@ -2,7 +2,7 @@
  * 📖 StreakBadge Stories
  * 
  * Badge de streak avec une flamme (icône IconFlame) + nombre de jours.
- * Retourne null si streak === 0 (rien n'est affiché).
+ * Retourne null si streak === 0 (rien n’est affiché).
  */
 import type { Meta, StoryObj } from '@storybook/react';
 import React from 'react';
@@ -47,7 +47,7 @@ export const Default: Story = {
 export const ZeroStreak: Story = {
   render: () => (
     <View style={{ gap: 8 }}>
-      <Text style={styles.label}>streak=0 → rien n'est affiché :</Text>
+      <Text style={styles.label}>streak=0 → rien n’est affiché :</Text>
       <View style={styles.emptyBox}>
         <StreakBadge streak={0} />
         <Text style={styles.hint}>(le composant retourne null)</Text>

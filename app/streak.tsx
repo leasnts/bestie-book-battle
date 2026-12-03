@@ -22,7 +22,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { FadeInLeft, FadeInRight, LinearTransition, runOnJS } from 'react-native-reanimated';
-import { ACCENT_SCALE, AccentUnit } from '../components/ui/AccentWord';
+import { AccentUnit } from '../components/ui/AccentWord';
 import { BonusBookmark } from '../components/ui/BonusPill';
 import { addDays, DaysRow, WeekdayRow, WEEKDAYS } from '../components/ui/StreakDays';
 import GlassButton from '../components/ui/GlassButton';

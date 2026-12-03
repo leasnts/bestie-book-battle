@@ -9,7 +9,7 @@
 
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, glassControlVeil, ROUND_BUTTON_SIZE, dropShadow } from '../../utils/constants';
+import { glassControlVeil, ROUND_BUTTON_SIZE, dropShadow } from '../../utils/constants';
 import GlassMaterial from './GlassMaterial';
 import PressableScale from './PressableScale';
 

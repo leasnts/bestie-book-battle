@@ -1,101 +1,81 @@
-# Bestie Book Battle
+# chapi
 
-Application iOS pour suivre une lecture commune entre amis. Chaque participant met à jour sa progression et voit en temps réel celle des autres, avec classement, streaks et graphiques.
+Application iOS de lecture à plusieurs : un groupe lit le même livre, chacun à
+son rythme, et se laisse des notes dans les marges. Une note ne s'ouvre qu'une
+fois qu'on a soi-même atteint sa page : pas de spoil possible.
 
-> Voir [`CONTEXT.md`](./CONTEXT.md) pour le détail complet du contexte projet, et [`ROADMAP.md`](./ROADMAP.md) pour les évolutions prévues.
+[App Store](https://apps.apple.com/fr/app/chapi/id6758789521) · [Site](https://chapi.leasantos.me) ·
+[Confidentialité](https://chapi.leasantos.me/privacy) · [Conditions](https://chapi.leasantos.me/terms)
 
-## Fonctionnalités
+## Ce que fait l'app
 
-- Challenges de lecture partagés (livre, nombre de pages, deadline)
-- Invitations par code à 6 caractères
-- Classement en temps réel avec couronne pour le leader
-- Streaks de jours consécutifs de lecture
-- Graphiques de progression
-- Notifications push (rappels quotidiens, alertes de dépassement)
-- Widget iOS sur l'écran d'accueil
-- Recherche de livres via l'API Google Books
+- **Lectures communes** : un livre, une date de fin, des caps intermédiaires ; on rejoint par lien ou code.
+- **Le carnet** : notes texte, vocales ou emoji, ancrées à une position dans le livre, débloquées à sa propre progression (chaque édition a son nombre de pages : tout se compare en %).
+- **Clubs** : un groupe qui dure, avec son fil d'activité et ses lectures successives.
+- **Série** : jours de lecture d'affilée, avec trois marque-pages par livre pour rattraper un jour manqué.
+- **Bibliothèque et Explorer** : étagères par état, scan ISBN, recherche (Apple Books, Google Books).
+- **Notifications** : rappel quotidien, dépassement, nouvelles notes, cap du lendemain ; envoyées par la base, deux par jour au plus, jamais la nuit.
+- **Modération** : signaler une note, bloquer une personne.
 
-## Stack technique
+## Stack
 
-| Catégorie | Techno | Version |
-|---|---|---|
-| Framework | Expo (managed → prebuild) | SDK 55 |
-| Runtime | React Native | 0.83 |
-| Langage | TypeScript (strict) | 5.9 |
-| Navigation | Expo Router (file-based) | 55 |
-| State | Zustand (persist) | 5 |
-| Backend | Supabase (Auth, Postgres, Storage, Realtime) | 2.93 |
-| Auth | Sign in with Apple | — |
-| UI | React Native Paper (Material Design 3) | 5 |
-| Animations | react-native-reanimated + motion | 4 / 12 |
-| Graphiques | @visx + react-native-chart-kit + d3-array | — |
-| OTA Updates | expo-updates | 55 |
-| Storybook | @storybook/react-native | 10 |
-
-Plateforme cible : **iOS**. Android est généré via prebuild mais pas activement supporté.
-
-## Installation
-
-### 1. Cloner et installer
-
-```bash
-git clone https://github.com/leasnts/bestie-book-battle.git
-cd bestie-book-battle
-npm install
-```
-
-### 2. Configurer Supabase
-
-1. Crée un projet sur [supabase.com](https://supabase.com)
-2. Récupère les credentials dans **Settings → API**
-3. Copie `.env.example` vers `.env` et remplis :
-   ```
-   EXPO_PUBLIC_SUPABASE_URL=https://<ton-ref>.supabase.co
-   EXPO_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-   ```
-4. Active **Apple Sign In** dans Authentication → Providers
-5. Exécute le script de setup SQL : `scripts/supabase-setup.sql` dans le SQL Editor
-
-### 3. Lancer l'app
-
-```bash
-# iOS (nécessite Xcode)
-npm run ios
-
-# Storybook on-device
-npm run storybook-generate && npm run ios
-```
-
-## Structure
-
-```
-bestie-book-battle/
-├── app/                  # Écrans (Expo Router file-based)
-│   ├── (tabs)/           # Navigation par onglets
-│   ├── auth/             # Authentification
-│   ├── onboarding/       # Premier lancement
-│   ├── progress/         # Mise à jour de progression
-│   └── project/          # Création/détail challenge
-├── components/           # Composants réutilisables (UI, charts, icons)
-├── stores/               # State global Zustand (auth, projects, progress…)
-├── services/             # Supabase, notifications, API livres
-├── hooks/                # Hooks personnalisés
-├── utils/                # Helpers (streak, dates, formatage…)
-├── types/                # Types TypeScript partagés
-├── scripts/              # Migrations SQL, seed, scripts ops
-├── supabase/             # Migrations et config Supabase
-├── ios/                  # Projet natif iOS (prebuild) + widget
-└── assets/               # Fonts, images, icônes
-```
-
-## Scripts utiles
-
-| Script | Description |
+| | |
 |---|---|
-| `npm run ios` | Lance l'app sur simulateur iOS |
-| `npm run upload-covers` | Upload de couvertures de livres vers Supabase Storage |
-| `npm run migrate-notifications` | Migration des préférences de notifications |
+| App | Expo SDK 58 · React Native 0.88 · TypeScript strict · Expo Router |
+| État | Zustand (persisté, cache par livre) |
+| Backend | Supabase : Postgres + RLS, Auth (Apple, e-mail par code), Storage, Realtime, Edge Functions |
+| Tâches planifiées | `pg_cron` + `pg_net` (notifications), GitHub Actions (étagères du mois) |
+| Animations | Reanimated 4, son et haptique maison (`utils/feel.ts`) |
+| Icônes | Lucide uniquement |
+
+Plateforme : **iOS uniquement** (iPhone, iOS 16+).
+
+## Démarrer
+
+```bash
+npm install
+cp .env.example .env   # URL et clé publique Supabase, clé Google Books (limitée à iOS)
+npm run ios            # build + simulateur (scripts/ios-sim.sh)
+```
+
+## Vérifier
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm run lint        # ESLint, config Expo
+npm test            # Vitest : la logique pure de utils/
+```
+
+Les trois tournent sur chaque pull request (`.github/workflows/ci.yml`).
+
+## Organisation
+
+```
+app/            Écrans (Expo Router) : onglets, sheets iOS 26, onboarding
+components/     Composants ; ui/ = briques partagées (SheetPage, GlassButton, NoteCard…)
+stores/         Zustand : auth, livres, progression, notes, clubs…
+services/       Accès Supabase et API de livres
+utils/          Logique pure (série, classement, ISBN, positions dans le livre) + design tokens
+supabase/
+  migrations/   Toute évolution du schéma, datée
+  functions/    Edge Functions (suppression de compte)
+  after-2.0.1/  Migrations à appliquer seulement une fois la 2.0.1 publiée
+  legacy/       SQL d'avant les migrations, déjà en production
+ios/            Projet natif (prebuild), widget, manifeste de confidentialité
+tests/          Tests unitaires
+```
+
+`DESIGN.md` décrit la direction artistique et les règles d'interface ;
+`PRODUCT.md` le produit.
+
+## Sécurité et données
+
+- Toutes les tables sont protégées par RLS ; une note verrouillée n'arrive jamais sur le téléphone.
+- L'e-mail et le jeton de notification ne sont pas lisibles par les autres membres (`private.push_tokens`).
+- Codes d'invitation limités à 20 essais ratés par heure et par IP.
+- Supprimer son compte efface tout côté serveur (`supabase/functions/delete-account`).
+- Le schéma évolue en *expand / contract* : une version de l'app déjà sur l'App Store doit toujours fonctionner.
 
 ## Licence
 
-Projet personnel — tous droits réservés.
+Projet personnel, tous droits réservés.
