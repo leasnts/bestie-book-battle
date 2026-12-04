@@ -13,18 +13,26 @@
  * de carnet ; tout le groupe a fini → pas de groupe.
  */
 
-import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { RefreshCw, X } from 'lucide-react-native';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming, Easing, cancelAnimation, runOnJS } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import GlassButton from '../components/ui/GlassButton';
-import { CoverImage } from '../components/ui/BookCover';
-import { CARD_LOOKS } from '../utils/cards';
-import { BG, CREAM, CREAM_FILL, INK, WASH } from '../components/wrapped/parts';
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { RefreshCw, X } from "lucide-react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  Easing,
+  cancelAnimation,
+  runOnJS,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import GlassButton from "../components/ui/GlassButton";
+import { CoverImage } from "../components/ui/BookCover";
+import { CARD_LOOKS } from "../utils/cards";
+import { BG, CREAM, CREAM_FILL, INK, WASH } from "../components/wrapped/parts";
 import {
   BigDaySlide,
   DaysSlide,
@@ -32,18 +40,31 @@ import {
   NotesSlide,
   ProfileSlide,
   RateSlide,
-} from '../components/wrapped/Slides';
-import WrappedShare from '../components/wrapped/WrappedShare';
-import BookIntro, { INTRO_DURATION } from '../components/wrapped/BookIntro';
-import { useBookWrapped, type BookWrapped } from '../hooks/useBookWrapped';
-import { saveMyRating } from '../services/supabase/ratings';
-import { useAuthStore } from '../stores/authStore';
-import { fonts } from '../utils/constants';
-import { DEMO_PROFILES, DEMO_START, demoWrapped, type DemoState } from '../utils/wrappedDemo';
-import { feel } from '../utils/feel';
-import { oops } from '../utils/notice';
+} from "../components/wrapped/Slides";
+import WrappedShare from "../components/wrapped/WrappedShare";
+import BookIntro, { INTRO_DURATION } from "../components/wrapped/BookIntro";
+import { useBookWrapped, type BookWrapped } from "../hooks/useBookWrapped";
+import { saveMyRating } from "../services/supabase/ratings";
+import { useAuthStore } from "../stores/authStore";
+import { fonts } from "../utils/constants";
+import {
+  DEMO_PROFILES,
+  DEMO_START,
+  demoWrapped,
+  type DemoState,
+} from "../utils/wrappedDemo";
+import { feel } from "../utils/feel";
+import { oops } from "../utils/notice";
 
-type SlideId = 'fin' | 'jours' | 'jour' | 'carnet' | 'groupe' | 'profil' | 'note' | 'partage';
+type SlideId =
+  | "fin"
+  | "jours"
+  | "jour"
+  | "carnet"
+  | "groupe"
+  | "profil"
+  | "note"
+  | "partage";
 
 interface Slide {
   id: SlideId;
@@ -57,95 +78,151 @@ interface Slide {
 
 function slidesOf(data: BookWrapped): Slide[] {
   // Jamais de fond blanc : rouge, chocolat, beurre, l'aquarelle (Lea, 2026-12-03)
-  const list: Slide[] = [{ id: 'fin', bg: BG.red, wash: true, dark: true, dur: INTRO_DURATION }];
+  const list: Slide[] = [
+    { id: "fin", bg: BG.red, wash: true, dark: true, dur: INTRO_DURATION },
+  ];
   if (data.stats) {
-    list.push({ id: 'jours', bg: BG.butter, dark: false, dur: 5000 });
-    list.push({ id: 'jour', bg: BG.red, dark: true, dur: 6000 });
+    list.push({ id: "jours", bg: BG.butter, dark: false, dur: 5000 });
+    list.push({ id: "jour", bg: BG.red, dark: true, dur: 6000 });
   }
-  if (data.notes.count > 0) list.push({ id: 'carnet', bg: BG.chocolate, dark: true, dur: 6000 });
-  if (data.mates.length > 0) list.push({ id: 'groupe', bg: BG.red, dark: true, dur: 5000 });
+  if (data.notes.count > 0)
+    list.push({ id: "carnet", bg: BG.chocolate, dark: true, dur: 6000 });
+  if (data.mates.length > 0)
+    list.push({ id: "groupe", bg: BG.red, dark: true, dur: 5000 });
   if (data.stats) {
     // Le fond prend l'autre couleur que la carte, pour qu'elle ressorte
     const stage = CARD_LOOKS[data.stats.profile.key].stage;
-    list.push({ id: 'profil', bg: stage === 'red' ? BG.red : BG.chocolate, dark: true });
+    list.push({
+      id: "profil",
+      bg: stage === "red" ? BG.red : BG.chocolate,
+      dark: true,
+    });
   }
-  list.push({ id: 'note', bg: BG.butter, dark: false });
-  list.push({ id: 'partage', bg: BG.chocolate, dark: true });
+  list.push({ id: "note", bg: BG.butter, dark: false });
+  list.push({ id: "partage", bg: BG.chocolate, dark: true });
   return list;
 }
 
 /** La barre de progression d'une diapo : pleine, vide, ou qui se remplit */
-function Bar({ state, progress, dark }: { state: 'done' | 'todo' | 'now'; progress: { value: number }; dark: boolean }) {
+function Bar({
+  state,
+  progress,
+  dark,
+}: {
+  state: "done" | "todo" | "now";
+  progress: { value: number };
+  dark: boolean;
+}) {
   const fill = useAnimatedStyle(() => ({
-    width: `${(state === 'done' ? 1 : state === 'todo' ? 0 : progress.value) * 100}%`,
+    width: `${(state === "done" ? 1 : state === "todo" ? 0 : progress.value) * 100}%`,
   }));
   return (
-    <View style={[styles.bar, { backgroundColor: dark ? 'rgba(255,240,230,0.28)' : 'rgba(72,43,36,0.16)' }]}>
+    <View
+      style={[
+        styles.bar,
+        {
+          backgroundColor: dark
+            ? "rgba(255,240,230,0.28)"
+            : "rgba(72,43,36,0.16)",
+        },
+      ]}
+    >
       <Animated.View style={[styles.barFill, fill]}>
-        <LinearGradient colors={dark ? CREAM_FILL : ['#633D32', '#482B24']} style={StyleSheet.absoluteFill} />
+        <LinearGradient
+          colors={dark ? CREAM_FILL : ["#633D32", "#482B24"]}
+          style={StyleSheet.absoluteFill}
+        />
       </Animated.View>
     </View>
   );
 }
 
-const PROFILE_NAMES = ['La chouette', 'Le chrono', 'La machine', 'La fourmi', 'La couette', 'Le phénix'];
-const NOTES_LABELS = ['23 notes', '1 note', 'sans note phare'];
+const PROFILE_NAMES = [
+  "La chouette",
+  "Le chrono",
+  "La machine",
+  "La fourmi",
+  "La couette",
+  "Le phénix",
+];
+const NOTES_LABELS = ["23 notes", "1 note", "sans note phare"];
 
 /** Le bouton d'état de la diapo en mode démo : son libellé, et l'état suivant */
-function demoToggle(id: SlideId, s: DemoState): { label: string; next: DemoState } | null {
+function demoToggle(
+  id: SlideId,
+  s: DemoState,
+): { label: string; next: DemoState } | null {
   switch (id) {
-    case 'fin':
-      return { label: s.percent ? 'En %' : 'En pages', next: { ...s, percent: !s.percent } };
-    case 'profil':
-    case 'jours':
-    case 'jour':
+    case "fin":
+      return {
+        label: s.percent ? "En %" : "En pages",
+        next: { ...s, percent: !s.percent },
+      };
+    case "profil":
+    case "jours":
+    case "jour":
       return {
         label: `${s.profile + 1}/${DEMO_PROFILES.length} ${PROFILE_NAMES[s.profile]}`,
         next: { ...s, profile: (s.profile + 1) % DEMO_PROFILES.length },
       };
-    case 'carnet':
-      return { label: NOTES_LABELS[s.notes], next: { ...s, notes: ((s.notes + 1) % 3) as DemoState['notes'] } };
-    case 'groupe':
-      return { label: `${s.mates} dedans`, next: { ...s, mates: (s.mates % 4) + 1 } };
-    case 'note':
-    case 'partage':
-      return { label: s.rated ? 'Déjà notée' : 'Pas notée', next: { ...s, rated: !s.rated } };
+    case "carnet":
+      return {
+        label: NOTES_LABELS[s.notes],
+        next: { ...s, notes: ((s.notes + 1) % 3) as DemoState["notes"] },
+      };
+    case "groupe":
+      return {
+        label: `${s.mates} dedans`,
+        next: { ...s, mates: (s.mates % 4) + 1 },
+      };
+    case "note":
+    case "partage":
+      return {
+        label: s.rated ? "Déjà notée" : "Pas notée",
+        next: { ...s, rated: !s.rated },
+      };
   }
 }
 
 export default function WrappedScreen() {
-  const { id, demo: demoParam } = useLocalSearchParams<{ id: string; demo?: string }>();
-  const demo = __DEV__ && demoParam === '1';
+  const { id, demo: demoParam } = useLocalSearchParams<{
+    id: string;
+    demo?: string;
+  }>();
+  const demo = __DEV__ && demoParam === "1";
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const userId = useAuthStore((state) => state.user?.id);
   const { data: real, failed } = useBookWrapped(id);
   const [demoState, setDemoState] = useState(DEMO_START);
-  const data = useMemo(() => (real && demo ? demoWrapped(real, demoState) : real), [real, demo, demoState]);
+  const data = useMemo(
+    () => (real && demo ? demoWrapped(real, demoState) : real),
+    [real, demo, demoState],
+  );
   const slides = useMemo(() => (data ? slidesOf(data) : []), [data]);
   // La démo garde la même diapo quand on change d'état
-  const variant = demo ? JSON.stringify(demoState) : '';
+  const variant = demo ? JSON.stringify(demoState) : "";
   const [index, setIndex] = useState(0);
   const progress = useSharedValue(0);
   const [rating, setRating] = useState(0);
-  const [review, setReview] = useState('');
+  const [review, setReview] = useState("");
   const [saving, setSaving] = useState(false);
 
   // Ma note déjà donnée revient dans les étoiles
   useEffect(() => {
     if (!data?.rating) return;
     setRating(data.rating.rating ?? 0);
-    setReview(data.rating.review ?? '');
+    setReview(data.rating.review ?? "");
   }, [data?.rating]);
 
   const toggleDemo = () => {
     const t = slide && demoToggle(slide.id, demoState);
     if (!t) return;
-    feel('tic');
+    feel("tic");
     setDemoState(t.next);
     if (t.next.rated !== demoState.rated) {
       setRating(t.next.rated ? 3.75 : 0);
-      setReview(t.next.rated ? 'Une claque. J’ai pleuré dans le métro' : '');
+      setReview(t.next.rated ? "Une claque. J’ai pleuré dans le métro" : "");
     }
   };
 
@@ -164,13 +241,17 @@ export default function WrappedScreen() {
       progress.value = 1;
       return;
     }
-    progress.value = withTiming(1, { duration: slide.dur, easing: Easing.linear }, (done) => {
-      if (done) runOnJS(go)(index + 1);
-    });
+    progress.value = withTiming(
+      1,
+      { duration: slide.dur, easing: Easing.linear },
+      (done) => {
+        if (done) runOnJS(go)(index + 1);
+      },
+    );
   }, [index, slide, go, progress, demo]);
 
   const close = () => {
-    feel('fermer');
+    feel("fermer");
     router.back();
   };
 
@@ -182,11 +263,14 @@ export default function WrappedScreen() {
     }
     setSaving(true);
     try {
-      await saveMyRating(id, userId, { rating: rating > 0 ? rating : null, review });
-      feel('valider');
+      await saveMyRating(id, userId, {
+        rating: rating > 0 ? rating : null,
+        review,
+      });
+      feel("valider");
       go(index + 1);
     } catch (error) {
-      oops('Ta note ne s’est pas enregistrée', error, { retry: save });
+      oops("Ta note ne s’est pas enregistrée", error, { retry: save });
     } finally {
       setSaving(false);
     }
@@ -212,28 +296,55 @@ export default function WrappedScreen() {
 
   return (
     <View style={styles.screen}>
-      <Animated.View key={`bg-${slide.id}`} entering={FadeIn.duration(350)} style={StyleSheet.absoluteFill}>
+      <Animated.View
+        key={`bg-${slide.id}`}
+        entering={FadeIn.duration(350)}
+        style={StyleSheet.absoluteFill}
+      >
         <LinearGradient colors={slide.bg} style={StyleSheet.absoluteFill} />
-        {slide.wash && <Image source={WASH} style={StyleSheet.absoluteFill} contentFit="cover" />}
+        {slide.wash && (
+          <Image
+            source={WASH}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+          />
+        )}
       </Animated.View>
 
       {/* Toucher à gauche : la précédente ; ailleurs : la suivante */}
       {tappable && (
         <View style={StyleSheet.absoluteFill}>
-          <Pressable style={styles.tapLeft} onPress={() => go(index - 1)} accessibilityLabel="Diapo précédente" />
-          <Pressable style={styles.tapRight} onPress={() => go(index + 1)} accessibilityLabel="Diapo suivante" />
+          <Pressable
+            style={styles.tapLeft}
+            onPress={() => go(index - 1)}
+            accessibilityLabel="Diapo précédente"
+          />
+          <Pressable
+            style={styles.tapRight}
+            onPress={() => go(index + 1)}
+            accessibilityLabel="Diapo suivante"
+          />
         </View>
       )}
 
-      <View key={slide.id + variant} style={StyleSheet.absoluteFill} pointerEvents="box-none">
-        <View style={[StyleSheet.absoluteFill, { top: insets.top - 47 }]} pointerEvents={tappable ? 'none' : 'box-none'}>
-          {slide.id === 'fin' && <BookIntro data={data} />}
-          {slide.id === 'jours' && <DaysSlide data={data} />}
-          {slide.id === 'jour' && <BigDaySlide data={data} />}
-          {slide.id === 'carnet' && <NotesSlide data={data} />}
-          {slide.id === 'groupe' && <GroupSlide data={data} />}
-          {slide.id === 'profil' && <ProfileSlide data={data} onNext={() => go(index + 1)} />}
-          {slide.id === 'note' && (
+      <View
+        key={slide.id + variant}
+        style={[StyleSheet.absoluteFill, slide.id === "fin" && styles.above]}
+        pointerEvents="box-none"
+      >
+        <View
+          style={[StyleSheet.absoluteFill, { top: insets.top - 47 }]}
+          pointerEvents={tappable ? "none" : "box-none"}
+        >
+          {slide.id === "fin" && <BookIntro data={data} />}
+          {slide.id === "jours" && <DaysSlide data={data} />}
+          {slide.id === "jour" && <BigDaySlide data={data} />}
+          {slide.id === "carnet" && <NotesSlide data={data} />}
+          {slide.id === "groupe" && <GroupSlide data={data} />}
+          {slide.id === "profil" && (
+            <ProfileSlide data={data} onNext={() => go(index + 1)} />
+          )}
+          {slide.id === "note" && (
             <RateSlide
               rating={rating}
               review={review}
@@ -245,33 +356,56 @@ export default function WrappedScreen() {
               bottom={insets.bottom}
             />
           )}
-          {slide.id === 'partage' && <WrappedShare data={data} rating={rating} bottom={insets.bottom} />}
+          {slide.id === "partage" && (
+            <WrappedShare data={data} rating={rating} bottom={insets.bottom} />
+          )}
         </View>
       </View>
 
       {/* Les barres, le livre, la croix */}
       <View style={[styles.bars, { top: insets.top + 6 }]} pointerEvents="none">
         {slides.map((s, i) => (
-          <Bar key={s.id} state={i < index ? 'done' : i > index ? 'todo' : 'now'} progress={progress} dark={slide.dark} />
+          <Bar
+            key={s.id}
+            state={i < index ? "done" : i > index ? "todo" : "now"}
+            progress={progress}
+            dark={slide.dark}
+          />
         ))}
       </View>
-      <View style={[styles.header, { top: insets.top + 20 }]} pointerEvents="box-none">
+      <View
+        style={[styles.header, { top: insets.top + 20 }]}
+        pointerEvents="box-none"
+      >
         <View style={styles.book}>
-          {data.cover && <CoverImage uri={data.cover} style={styles.bookCover} />}
+          {data.cover && (
+            <CoverImage uri={data.cover} style={styles.bookCover} />
+          )}
           <Text style={[styles.bookTitle, { color: fg }]} numberOfLines={1}>
             {data.book.book_title}
           </Text>
         </View>
         {toggle && (
-          <Pressable onPress={toggleDemo} style={styles.demo} accessibilityLabel={`État suivant : ${toggle.label}`}>
-            <LinearGradient colors={CREAM_FILL} style={StyleSheet.absoluteFill} />
+          <Pressable
+            onPress={toggleDemo}
+            style={styles.demo}
+            accessibilityLabel={`État suivant : ${toggle.label}`}
+          >
+            <LinearGradient
+              colors={CREAM_FILL}
+              style={StyleSheet.absoluteFill}
+            />
             <RefreshCw size={14} color={INK} />
             <Text style={styles.demoText} numberOfLines={1}>
               {toggle.label}
             </Text>
           </Pressable>
         )}
-        <GlassButton icon={X} onPress={close} accessibilityLabel="Fermer le récap" />
+        <GlassButton
+          icon={X}
+          onPress={close}
+          accessibilityLabel="Fermer le récap"
+        />
       </View>
     </View>
   );
@@ -280,52 +414,56 @@ export default function WrappedScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#2e1b16',
+    backgroundColor: "#2e1b16",
   },
   tapLeft: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     top: 0,
     bottom: 0,
-    width: '30%',
+    width: "30%",
   },
   tapRight: {
-    position: 'absolute',
+    position: "absolute",
     right: 0,
     top: 0,
     bottom: 0,
-    width: '70%',
+    width: "70%",
   },
   bars: {
-    position: 'absolute',
+    position: "absolute",
     left: 12,
     right: 12,
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 4,
   },
   bar: {
     flex: 1,
     height: 4,
     borderRadius: 2,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   barFill: {
     height: 4,
     borderRadius: 2,
-    overflow: 'hidden',
+    overflow: "hidden",
+  },
+  // L'ouverture passe par-dessus les barres et la croix, le temps du zoom
+  above: {
+    zIndex: 10,
   },
   header: {
-    position: 'absolute',
+    position: "absolute",
     left: 16,
     right: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 12,
   },
   book: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     flexShrink: 1,
   },
@@ -341,14 +479,14 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   demo: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     height: 32,
     paddingHorizontal: 12,
     borderRadius: 16,
-    overflow: 'hidden',
-    marginLeft: 'auto',
+    overflow: "hidden",
+    marginLeft: "auto",
   },
   demoText: {
     fontFamily: fonts.bodyBold,

@@ -22,8 +22,6 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withDelay,
-  withRepeat,
-  withSequence,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
@@ -40,18 +38,20 @@ import * as Haptics from "expo-haptics";
 const W = 144;
 const H = 216;
 /** Les feuilles qui filent */
-const PAGES = 12;
+const PAGES = 22;
 
 /** Le tempo, en ms */
 const T = {
-  flip: 500,
-  flipFor: 1700,
-  shut: 2260,
+  flip: 450,
+  flipFor: 2300,
+  shut: 2810,
   shutFor: 300,
-  climb: 3000,
+  climb: 3550,
   climbFor: 1700,
-  stamp: 4850,
+  stamp: 5400,
 };
+/** Le zoom de départ : on ne voit que du papier, puis le livre recule */
+const ZOOM = 5;
 
 /** Toute la durée de la diapo : le tampon, les confettis, un temps pour le regarder */
 export const INTRO_DURATION = T.stamp + 2400;
@@ -123,7 +123,7 @@ function Leaf({
 }
 
 /** Les bandes d'une feuille souple : plus il y en a, plus la courbe est douce */
-const SEGS = 6;
+const SEGS = 5;
 const SEG = W / SEGS;
 
 /**
@@ -283,7 +283,7 @@ function Board({
       <Paper />
       <Animated.View style={[StyleSheet.absoluteFill, outside]}>
         {cover ? (
-          <CoverImage uri={cover} style={styles.coverImage} />
+          <CoverImage uri={cover} style={styles.coverImage} full />
         ) : (
           <View style={styles.plain}>
             <LinearGradient colors={BOARD} style={StyleSheet.absoluteFill} />
@@ -322,6 +322,8 @@ function Hinge() {
 
 /** Une perspective commune : toutes les faces la prennent au centre du livre */
 const EYE = 900;
+/** La taille du livre fermé, à la fin */
+const FINAL = 1.4;
 
 /**
  * Le livre fermé, en volume : la couverture et la tranche des pages, qui
@@ -340,7 +342,10 @@ function Solid({
   depth: number;
   shown: { value: number };
 }) {
-  const D = depth;
+  // Dessiné directement à sa taille finale : agrandi par transformation, l'image floute
+  const BW = W * FINAL;
+  const BH = H * FINAL;
+  const D = depth * FINAL;
   const visible = useAnimatedStyle(() => ({ opacity: shown.value }));
   const cover = useAnimatedStyle(() => ({
     transform: [{ perspective: EYE }, { rotateY: `${ry.value}deg` }],
@@ -349,18 +354,29 @@ function Solid({
     transform: [
       { perspective: EYE },
       { rotateY: `${ry.value}deg` },
-      { translateX: W / 2 },
+      { translateX: BW / 2 },
       { rotateY: "90deg" },
     ],
   }));
   // La lumière glisse sur la couverture quand elle tourne
   const sheen = useAnimatedStyle(() => ({
-    opacity: interpolate(ry.value, [-34, -20, 0], [0.08, 0.3, 0], "clamp"),
+    opacity: interpolate(ry.value, [-26, 0], [0.16, 0], "clamp"),
   }));
   return (
-    <Animated.View style={[styles.solid, visible]} pointerEvents="none">
+    <Animated.View
+      style={[
+        styles.solid,
+        { left: W - BW / 2, top: H / 2 - BH / 2, width: BW, height: BH },
+        visible,
+      ]}
+      pointerEvents="none"
+    >
       <Animated.View
-        style={[styles.edge, { width: D, left: (W - D) / 2 }, edge]}
+        style={[
+          styles.edge,
+          { width: D, left: (BW - D) / 2, height: BH - 6 },
+          edge,
+        ]}
       >
         <LinearGradient
           colors={["#fffaf3", "#e6d6c3"]}
@@ -377,13 +393,17 @@ function Solid({
       <Animated.View
         style={[
           styles.face,
-          { transformOrigin: [W / 2, H / 2, -D / 2] },
+          { width: BW, height: BH, transformOrigin: [BW / 2, BH / 2, -D / 2] },
           cover,
         ]}
       >
         <View style={styles.faceClip}>
           {data.cover ? (
-            <CoverImage uri={data.cover} style={styles.coverImage} />
+            <CoverImage
+              uri={data.cover}
+              style={{ width: BW, height: BH }}
+              full
+            />
           ) : (
             <View style={styles.plain}>
               <LinearGradient colors={BOARD} style={StyleSheet.absoluteFill} />
@@ -502,7 +522,8 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
   const shut = useSharedValue(reduced ? 1 : 0);
   const climb = useSharedValue(reduced ? 1 : 0);
   /** Le livre fermé qui pivote : 0 de face, négatif = la tranche des pages se montre */
-  const ry = useSharedValue(reduced ? -22 : 0);
+  const ry = useSharedValue(reduced ? -26 : 0);
+  const zoom = useSharedValue(reduced ? 1 : 0);
   // Un livre épais pour un gros livre
   const depth =
     data.unit === "pages"
@@ -525,16 +546,17 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
       withTiming(1, { duration: T.shutFor, easing: Easing.in(Easing.cubic) }),
     );
     // Fermé, il se tourne pour montrer son épaisseur, puis respire lentement
+    // Fermé, il se tourne une fois pour montrer la tranche, et reste là
     ry.value = withDelay(
       T.shut + T.shutFor,
-      withSequence(
-        withTiming(-34, { duration: 1100, easing: Easing.out(Easing.cubic) }),
-        withRepeat(
-          withTiming(-20, { duration: 2600, easing: Easing.inOut(Easing.sin) }),
-          -1,
-          true,
-        ),
-      ),
+      withTiming(-26, { duration: 900, easing: Easing.out(Easing.cubic) }),
+    );
+    zoom.value = withDelay(
+      250,
+      withTiming(1, {
+        duration: T.flipFor + 250,
+        easing: Easing.inOut(Easing.cubic),
+      }),
     );
     climb.value = withDelay(
       T.climb,
@@ -551,7 +573,7 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
       }, T.stamp),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [reduced, flip, shut, climb, ry]);
+  }, [reduced, flip, shut, climb, ry, zoom]);
 
   // Un frôlement par feuille tournée
   useAnimatedReaction(
@@ -566,15 +588,26 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
   // fermé, il se redresse, se centre et monte un peu
   const book = useAnimatedStyle(() => ({
     transform: [
+      // Énorme au début (même les barres et la croix disparaissent dessous), puis il recule ;
+      // fermé, il grandit un peu pour qu'on voie bien la couverture
+      {
+        scale:
+          Math.pow(ZOOM, 1 - zoom.value) *
+          interpolate(shut.value, [0, 1], [1, FINAL]),
+      },
       { perspective: 1000 },
       { rotateX: `${interpolate(shut.value, [0, 1], [22, 0])}deg` },
       { translateX: (-W / 2) * shut.value },
-      { translateY: interpolate(climb.value, [0, 0.25], [40, 0], "clamp") },
-      // Très gros au début, il recule à mesure que les pages filent
+      { translateY: interpolate(climb.value, [0, 0.25], [30, 0], "clamp") },
+    ],
+  }));
+
+  // Le livre fermé suit la même montée, sans être agrandi
+  const lift = useAnimatedStyle(() => ({
+    transform: [
       {
-        scale:
-          interpolate(flip.value, [0, PAGES], [1.75, 1], "clamp") *
-          interpolate(shut.value, [0, 1], [1, 1.12]),
+        translateY:
+          interpolate(climb.value, [0, 0.25], [30, 0], "clamp") * FINAL,
       },
     ],
   }));
@@ -586,56 +619,63 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
   return (
     <View style={styles.fill}>
       <View style={styles.center}>
-        <Animated.View style={[styles.book, book]}>
-          <Animated.View style={[StyleSheet.absoluteFill, open]}>
-            {/* La dernière page, à droite, et sous tout le reste */}
-            <View style={[styles.leaf, styles.under]}>
-              <Paper />
-            </View>
-            {/* Les feuilles : d'abord tournées, puis rabattues avec la couverture */}
-            {Array.from({ length: PAGES }, (_, i) => (
-              <CurlLeaf key={i} i={i} flip={flip} shut={shut} />
-            ))}
-            {/* La couverture : ouverte à gauche, elle se rabat sur tout */}
-            <Leaf
-              flip={flip}
-              shut={shut}
-              angle={(_, s) => {
-                "worklet";
-                return -180 * (1 - s);
-              }}
-              z={(a) => {
-                "worklet";
-                return a > -90 ? 1000 : 1;
-              }}
-            >
-              {(front) => (
-                <Board
-                  cover={data.cover}
-                  title={data.book.book_title}
-                  front={front}
-                />
-              )}
-            </Leaf>
+        <View style={styles.book}>
+          <Animated.View style={[StyleSheet.absoluteFill, book]}>
+            <Animated.View style={[StyleSheet.absoluteFill, open]}>
+              {/* La dernière page, à droite, et sous tout le reste */}
+              <View style={[styles.leaf, styles.under]}>
+                <Paper />
+              </View>
+              {/* Les feuilles : d'abord tournées, puis rabattues avec la couverture */}
+              {Array.from({ length: PAGES }, (_, i) => (
+                <CurlLeaf key={i} i={i} flip={flip} shut={shut} />
+              ))}
+              {/* La couverture : ouverte à gauche, elle se rabat sur tout */}
+              <Leaf
+                flip={flip}
+                shut={shut}
+                angle={(_, s) => {
+                  "worklet";
+                  return -180 * (1 - s);
+                }}
+                z={(a) => {
+                  "worklet";
+                  return a > -90 ? 1000 : 1;
+                }}
+              >
+                {(front) => (
+                  <Board
+                    cover={cover}
+                    title={data.book.book_title}
+                    front={front}
+                  />
+                )}
+              </Leaf>
+            </Animated.View>
           </Animated.View>
-          <Solid
-            data={{ ...data, cover }}
-            ry={ry}
-            depth={depth}
-            shown={closed}
-          />
-          {stamped && (
-            <InkStamp
-              label="Terminé"
-              delay={0}
-              entering={slam(0)}
-              angle={-12}
-              big
-              color={CREAM}
-              style={styles.stamp}
+          <Animated.View
+            style={[StyleSheet.absoluteFill, lift]}
+            pointerEvents="none"
+          >
+            <Solid
+              data={{ ...data, cover }}
+              ry={ry}
+              depth={depth}
+              shown={closed}
             />
-          )}
-        </Animated.View>
+            {stamped && (
+              <InkStamp
+                label="Terminé"
+                delay={0}
+                entering={slam(0)}
+                angle={-12}
+                big
+                color={CREAM}
+                style={styles.stamp}
+              />
+            )}
+          </Animated.View>
+        </View>
         <Climb total={data.total} unit={data.unit} climb={climb} />
       </View>
       {stamped && <Confetti x={196} y={330} />}
@@ -657,6 +697,7 @@ const styles = StyleSheet.create({
   book: {
     width: W * 2,
     height: H,
+    marginBottom: 46,
   },
   // Toutes les feuilles vivent à droite de la reliure et pivotent sur elle
   leaf: {
@@ -767,8 +808,8 @@ const styles = StyleSheet.create({
   },
   // Par-dessus la couverture, débordant à droite
   stamp: {
-    left: W * 1.12,
-    top: H * 0.56,
+    left: W * 0.86,
+    top: H * 0.62,
     zIndex: 2000,
   },
   climb: {

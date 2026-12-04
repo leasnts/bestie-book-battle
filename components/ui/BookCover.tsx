@@ -13,22 +13,28 @@
  * de lui donner une taille fixe.
  */
 
-import { Image } from 'expo-image';
-import React from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { colors, creamAlpha, inkAlpha, shadowAlpha, dropShadow } from '../../utils/constants';
+import { Image } from "expo-image";
+import React from "react";
+import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import {
+  colors,
+  creamAlpha,
+  inkAlpha,
+  shadowAlpha,
+  dropShadow,
+} from "../../utils/constants";
 
 /** Ratio d'une couverture : 50:70 (largeur:hauteur) */
 export const COVER_RATIO = 50 / 70;
 
 // Image par défaut si pas de couverture
-const DEFAULT_COVER = require('../../assets/images/random_cover_1.png');
+const DEFAULT_COVER = require("../../assets/images/random_cover_1.png");
 
 // Le « vrai livre » posé sur chaque couverture (scripts/generate-cover-overlay.py,
 // variante pelliculé) : reliure et charnière à gauche, reflet glacé en
 // diagonale, bords arrondis. Deux calques : les ombres en noir, la lumière en blanc.
-const COVER_SHADE = require('../../assets/images/cover-shade.png');
-const COVER_LIGHT = require('../../assets/images/cover-light.png');
+const COVER_SHADE = require("../../assets/images/cover-shade.png");
+const COVER_LIGHT = require("../../assets/images/cover-light.png");
 
 /**
  * La finition « vrai livre », à poser par-dessus N'IMPORTE quelle couverture
@@ -36,8 +42,18 @@ const COVER_LIGHT = require('../../assets/images/cover-light.png');
  */
 export const CoverFinish = () => (
   <>
-    <Image source={COVER_SHADE} style={StyleSheet.absoluteFill} contentFit="fill" pointerEvents="none" />
-    <Image source={COVER_LIGHT} style={StyleSheet.absoluteFill} contentFit="fill" pointerEvents="none" />
+    <Image
+      source={COVER_SHADE}
+      style={StyleSheet.absoluteFill}
+      contentFit="fill"
+      pointerEvents="none"
+    />
+    <Image
+      source={COVER_LIGHT}
+      style={StyleSheet.absoluteFill}
+      contentFit="fill"
+      pointerEvents="none"
+    />
   </>
 );
 
@@ -49,23 +65,40 @@ export function CoverImage({
   uri,
   style,
   transition,
+  full,
 }: {
   uri: string;
   style?: StyleProp<ViewStyle>;
   transition?: number;
+  /** Garder l'image en pleine résolution : pour une couverture agrandie par une transformation */
+  full?: boolean;
 }) {
   return (
     <View style={[styles.coverImageBox, style]}>
-      <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={transition} />
+      <Image
+        source={{ uri }}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        transition={transition}
+        allowDownscaling={!full}
+      />
       <CoverFinish />
     </View>
   );
 }
 
 /** La couverture + sa finition par-dessus */
-const TexturedCover = ({ coverUrl }: { coverUrl: string | null | undefined }) => (
+const TexturedCover = ({
+  coverUrl,
+}: {
+  coverUrl: string | null | undefined;
+}) => (
   <View style={styles.cover}>
-    <Image source={resolveCoverImage(coverUrl)} style={StyleSheet.absoluteFill} contentFit="cover" />
+    <Image
+      source={resolveCoverImage(coverUrl)}
+      style={StyleSheet.absoluteFill}
+      contentFit="cover"
+    />
     <CoverFinish />
   </View>
 );
@@ -76,7 +109,7 @@ const TexturedCover = ({ coverUrl }: { coverUrl: string | null | undefined }) =>
  */
 export const resolveCoverImage = (ref: string | null | undefined) => {
   if (!ref) return DEFAULT_COVER;
-  if (ref.startsWith('http://') || ref.startsWith('https://')) {
+  if (ref.startsWith("http://") || ref.startsWith("https://")) {
     return { uri: ref };
   }
   return DEFAULT_COVER;
@@ -92,7 +125,10 @@ interface BookCoverProps {
  * Plus de variante « terminé » (fond noir + marque-page ✓) : un livre fini
  * garde sa couverture telle quelle (Lea, 2026-12-02).
  */
-export default function BookCover({ coverUrl, outlined = false }: BookCoverProps) {
+export default function BookCover({
+  coverUrl,
+  outlined = false,
+}: BookCoverProps) {
   return (
     <View style={styles.shadow}>
       <TexturedCover coverUrl={coverUrl} />
@@ -107,19 +143,19 @@ const COVER_SHADOW = {
 
 const styles = StyleSheet.create({
   shadow: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
     borderRadius: 2,
     ...COVER_SHADOW,
   },
   cover: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
     borderRadius: 2,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   coverImageBox: {
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   // Posé PAR-DESSUS l'image : une bordure sur le conteneur rognerait la couverture
   outline: {
