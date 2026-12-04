@@ -18,8 +18,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { RefreshCw, X } from "lucide-react-native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -34,8 +33,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GlassButton from "../components/ui/GlassButton";
 import { CoverImage } from "../components/ui/BookCover";
-import { CARD_LOOKS } from "../utils/cards";
-import type { ProfileKey } from "../utils/wrapped";
+import { Aura, STAGES, stageAura } from "../components/wrapped/Stage";
 import { BG, CREAM, CREAM_FILL, EASE, INK, WASH } from "../components/wrapped/parts";
 import {
   BigDaySlide,
@@ -118,14 +116,12 @@ function slidesOf(data: BookWrapped): Slide[] {
     // Le fond vient de la carte, et deux halos des siennes derrière elle
     // (Lea, 2026-12-04) ; il s'en écarte assez pour qu'elle ressorte
     const key = data.stats.profile.key;
-    const look = CARD_LOOKS[key];
     list.push({
       id: "profil",
       dur: SLIDE_DUR,
       afterReveal: true,
       bg: STAGES[key],
-      // Une carte foncée s'éclaire de son motif (la lune, le cadran), une claire de sa couleur
-      aura: [lum(look.body[0]) < 0.45 ? look.motifColor : look.body[0], look.spine[2] ?? look.spine[1]],
+      aura: stageAura(key),
       dark: true,
     });
   }
@@ -133,49 +129,6 @@ function slidesOf(data: BookWrapped): Slide[] {
   list.push({ id: "note", bg: BG.red, wash: true, dark: true });
   list.push({ id: "partage", bg: BG.chocolate, dark: true });
   return list;
-}
-
-/**
- * Le fond derrière chaque carte, de sa famille de couleurs : plus clair
- * qu'elle quand elle est presque noire (la chouette, le phénix), bien plus
- * profond sinon
- */
-const STAGES: Record<ProfileKey, readonly [string, string]> = {
-  chouette: ["#6a463b", "#3d2620"],
-  chrono: ["#3e0f19", "#1c060b"],
-  machine: ["#2a1310", "#120706"],
-  fourmi: ["#4a3524", "#241810"],
-  couette: ["#4a3a1e", "#21180b"],
-  phenix: ["#5e1f22", "#2c0d10"],
-};
-
-/** La clarté d'une couleur #rrggbb, de 0 à 1 */
-function lum(hex: string) {
-  const ch = (i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
-  return 0.2126 * ch(0) + 0.7152 * ch(1) + 0.0722 * ch(2);
-}
-
-/** Deux halos flous aux couleurs de la carte : l'un derrière elle, qui la décolle du fond, l'autre en bas */
-function Aura({ tints }: { tints: readonly [string, string] }) {
-  const { width, height } = useWindowDimensions();
-  return (
-    <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Defs>
-        <RadialGradient id="auraA" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={tints[0]} stopOpacity={0.55} />
-          <Stop offset="0.5" stopColor={tints[0]} stopOpacity={0.2} />
-          <Stop offset="1" stopColor={tints[0]} stopOpacity={0} />
-        </RadialGradient>
-        <RadialGradient id="auraB" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={tints[1]} stopOpacity={0.38} />
-          <Stop offset="0.5" stopColor={tints[1]} stopOpacity={0.13} />
-          <Stop offset="1" stopColor={tints[1]} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Circle cx={width * 0.42} cy={height * 0.42} r={width * 0.85} fill="url(#auraA)" />
-      <Circle cx={width * 0.95} cy={height * 0.82} r={width * 0.7} fill="url(#auraB)" />
-    </Svg>
-  );
 }
 
 /** La barre de progression d'une diapo : pleine, vide, ou qui se remplit */

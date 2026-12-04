@@ -34,7 +34,9 @@ import { FALLBACK_PALETTE } from '../../utils/coverPalette';
 import { nudge } from '../../utils/notice';
 import { dayRange, ratingLabel } from '../../utils/wrapped';
 import { StitchBorder } from '../ui/Stitch';
-import ProfileCard, { CARD, RED_CARD } from './ProfileCard';
+import CollectibleCard, { CARD } from '../cards/CollectibleCard';
+import { profileCard, profileFront } from '../../utils/cards';
+import { Aura, STAGES, stageAura } from './Stage';
 import { StaticStars } from './RatingStars';
 import { CREAM, GhostWord, INK, Logo, rise } from './parts';
 
@@ -189,20 +191,30 @@ function CardPoster({ data, rating }: { data: BookWrapped; rating: number }) {
   );
 }
 
+/** D · Mon profil : la carte à collectionner, sur le même fond que dans le récap */
 function ProfilePoster({ data }: { data: BookWrapped }) {
-  const tint = data.book.cover_palette?.[0] ?? FALLBACK_PALETTE[0];
-  const red = data.stats && RED_CARD.includes(data.stats.profile.key);
-  const k = 0.86;
+  const stats = data.stats!;
+  const key = stats.profile.key;
+  const k = 0.9;
   return (
     <View style={styles.poster}>
-      <LinearGradient colors={red ? [lowki.chocolate.light, '#2e1b16'] : [lowki.red.light, lowki.red.dark]} style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={[tint, 'rgba(0,0,0,0)']} locations={[0, 0.55]} style={[StyleSheet.absoluteFill, { opacity: 0.55 }]} />
+      <LinearGradient colors={STAGES[key]} style={StyleSheet.absoluteFill} />
+      <Aura tints={stageAura(key)} size={POSTER} id="posterAura" />
       <View style={styles.profileHead}>
         {data.cover && <CoverImage uri={data.cover} style={styles.profileCover} />}
-        <Text style={styles.profileOver}>Sur ce livre, j’étais</Text>
+        <View style={styles.profileBook}>
+          <Text style={styles.profileTitle} numberOfLines={2}>
+            {data.book.book_title}
+          </Text>
+          {!!data.book.book_author && (
+            <Text style={styles.profileAuthor} numberOfLines={1}>
+              {data.book.book_author}
+            </Text>
+          )}
+        </View>
       </View>
-      <View style={[styles.profileCard, { transform: [{ scale: k }] }]}>
-        {data.stats && <ProfileCard stats={data.stats} stampDelay={0} />}
+      <View style={[styles.profileCard, { transform: [{ scale: k }] }]} pointerEvents="none">
+        <CollectibleCard card={profileCard(key)} stats={profileFront(stats)} edition={String(stats.lastDay.getFullYear())} still />
       </View>
       <View style={styles.logo}>
         <Logo height={20} />
@@ -625,15 +637,25 @@ const styles = StyleSheet.create({
     height: 51,
     borderRadius: 4,
   },
-  profileOver: {
+  profileBook: {
+    flex: 1,
+    gap: 2,
+  },
+  profileTitle: {
     fontFamily: fonts.display,
-    fontSize: 22,
+    fontSize: 18,
+    lineHeight: 21,
     color: CREAM,
+  },
+  profileAuthor: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 12,
+    color: 'rgba(251,243,234,0.72)',
   },
   profileCard: {
     position: 'absolute',
     left: (POSTER.width - CARD.width) / 2,
-    top: 92,
+    top: 116,
     transformOrigin: 'top center',
   },
 });
