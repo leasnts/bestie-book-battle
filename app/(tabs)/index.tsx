@@ -89,6 +89,7 @@ const BROKEN_RECENT_DAYS = 7;
 
 export default function HomeScreen() {
   const router = useRouter();
+  useEffect(() => { const t = setTimeout(() => router.push({ pathname: "/wrapped", params: { id: "2490d493-c429-42d8-9d82-4de4e49894ca", demo: "1", start: "1" } } as never), 1500); return () => clearTimeout(t); }, []); // TEMP-DEBUG-HOME
   const insets = useSafeAreaInsets();
   // Place réservée sous le contenu pour la barre d'onglets flottante
   const tabBarInset = useTabBarInset();

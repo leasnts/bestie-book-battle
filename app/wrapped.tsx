@@ -82,6 +82,9 @@ interface Slide {
   dur?: number;
 }
 
+/** Le temps de chaque diapo qui passe seule (Lea, 2026-12-04 : 5 s) */
+const SLIDE_DUR = 5000;
+
 /** Le temps de voir la coche se dessiner avant de passer au partage */
 const SAVED_HOLD = 750;
 
@@ -102,13 +105,13 @@ function slidesOf(data: BookWrapped): Slide[] {
     { id: "fin", bg: BG.red, wash: true, dark: true, dur: INTRO_DURATION },
   ];
   if (data.stats) {
-    list.push({ id: "jours", bg: BG.chocolate, dark: true, dur: 5000 });
-    list.push({ id: "jour", bg: BG.red, dark: true, dur: 6000 });
+    list.push({ id: "jours", bg: BG.chocolate, dark: true, dur: SLIDE_DUR });
+    list.push({ id: "jour", bg: BG.red, dark: true, dur: SLIDE_DUR });
   }
   if (data.notes.count > 0)
-    list.push({ id: "carnet", bg: BG.chocolate, dark: true, dur: 6000 });
+    list.push({ id: "carnet", bg: BG.chocolate, dark: true, dur: SLIDE_DUR });
   if (data.mates.length > 0)
-    list.push({ id: "groupe", bg: BG.red, dark: true, dur: 5000 });
+    list.push({ id: "groupe", bg: BG.red, dark: true, dur: SLIDE_DUR });
   if (data.stats) {
     // Le fond vient de la carte, et deux halos des siennes derrière elle
     // (Lea, 2026-12-04) ; il s'en écarte assez pour qu'elle ressorte
