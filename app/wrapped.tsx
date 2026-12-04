@@ -5,7 +5,7 @@
  *
  * Ouvert avec `?id=<challenge>` : à la dernière page enregistrée, ou depuis le
  * raccourci de test du profil (build de dev). Avec `&demo=1` (ce raccourci) :
- * toutes les diapos, sans défilement auto, et un bouton « état » dans l'en-tête
+ * toutes les diapos, qui défilent comme pour de vrai, et un bouton « état » dans l'en-tête
  * des diapos qui en ont plusieurs (utils/wrappedDemo).
  *
  * Les diapos sans matière sont sautées : pas d'historique (livre marqué « Lu »
@@ -306,7 +306,8 @@ export default function WrappedScreen() {
     if (!slide) return;
     cancelAnimation(progress);
     progress.value = 0;
-    if (!slide.dur || demo) {
+    // Les diapos qui attendent un geste (carte, note, partage) : barre pleine
+    if (!slide.dur) {
       progress.value = 1;
       return;
     }
@@ -317,7 +318,7 @@ export default function WrappedScreen() {
         if (done) runOnJS(go)(index + 1);
       },
     );
-  }, [index, slide, go, progress, demo]);
+  }, [index, slide, go, progress]);
 
   const close = () => {
     feel("fermer");
