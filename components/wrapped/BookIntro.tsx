@@ -122,6 +122,151 @@ function Leaf({
   );
 }
 
+/** Les bandes d'une feuille souple : plus il y en a, plus la courbe est douce */
+const SEGS = 6;
+const SEG = W / SEGS;
+
+/**
+ * Une page souple : découpée en bandes verticales qui pivotent chacune un peu
+ * plus que la précédente, la page se courbe en tournant au lieu de rester
+ * raide. Toutes les bandes gardent leur origine sur la reliure, pour
+ * partager la même perspective.
+ */
+function CurlLeaf({
+  i,
+  flip,
+  shut,
+}: {
+  i: number;
+  flip: SharedValue<number>;
+  shut: SharedValue<number>;
+}) {
+  const holder = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, flip.value - i));
+    const a = -180 * p * (1 - shut.value);
+    return { zIndex: a > -90 ? PAGES - i : 2 + i };
+  });
+  return (
+    <Animated.View style={[styles.curl, holder]} pointerEvents="none">
+      {Array.from({ length: SEGS }, (_, k) => (
+        <CurlSeg key={k} k={k} i={i} flip={flip} shut={shut} />
+      ))}
+      <CastShadow below={i} flip={flip} />
+    </Animated.View>
+  );
+}
+
+/** L'ombre de la page qui se soulève, sur celle d'en dessous (encore à plat) */
+function CastShadow({
+  below,
+  flip,
+}: {
+  below: number;
+  flip: SharedValue<number>;
+}) {
+  const style = useAnimatedStyle(() => {
+    const p = flip.value - (below - 1);
+    return { opacity: p > 0 && p < 1 ? Math.sin(p * Math.PI) : 0 };
+  });
+  return (
+    <Animated.View
+      style={[StyleSheet.absoluteFill, style]}
+      pointerEvents="none"
+    >
+      <LinearGradient
+        colors={[
+          "rgba(46,27,22,0.32)",
+          "rgba(46,27,22,0.08)",
+          "rgba(46,27,22,0)",
+        ]}
+        locations={[0, 0.35, 0.7]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={StyleSheet.absoluteFill}
+      />
+    </Animated.View>
+  );
+}
+
+function CurlSeg({
+  k,
+  i,
+  flip,
+  shut,
+}: {
+  k: number;
+  i: number;
+  flip: SharedValue<number>;
+  shut: SharedValue<number>;
+}) {
+  const style = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, flip.value - i));
+    const a = -180 * p * (1 - shut.value);
+    // Le bord libre traîne derrière la reliure, surtout à mi-course
+    const bend = 11 * Math.sin(p * Math.PI) * (1 - shut.value);
+    const t: object[] = [{ perspective: 900 }, { rotateY: `${a}deg` }];
+    for (let j = 1; j <= k; j++) {
+      t.push(
+        { translateX: SEG * j },
+        { rotateY: `${bend}deg` },
+        { translateX: -SEG * j },
+      );
+    }
+    return { transform: t as never };
+  });
+  // Une ombre égale sur toute la page : pas de bandes
+  const shade = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, flip.value - i));
+    const a = -180 * p * (1 - shut.value);
+    return { opacity: Math.abs(Math.sin((a * Math.PI) / 180)) * 0.28 };
+  });
+  // Le creux de la courbe, continu d'une bande à l'autre
+  const curve = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, flip.value - i));
+    return { opacity: Math.sin(p * Math.PI) * (1 - shut.value) };
+  });
+  return (
+    <Animated.View
+      style={[
+        styles.seg,
+        { left: SEG * k, transformOrigin: [-SEG * k, H / 2, 0] },
+        style,
+      ]}
+    >
+      <View
+        style={{
+          position: "absolute",
+          left: -SEG * k,
+          top: 0,
+          width: W,
+          height: H,
+        }}
+      >
+        <Paper />
+        <Animated.View style={[StyleSheet.absoluteFill, curve]}>
+          <LinearGradient
+            colors={[
+              "rgba(46,27,22,0)",
+              "rgba(46,27,22,0.22)",
+              "rgba(255,255,255,0.18)",
+              "rgba(46,27,22,0.1)",
+            ]}
+            locations={[0, 0.45, 0.8, 1]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
+      </View>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]} />
+    </Animated.View>
+  );
+}
+
+/** Les couvertures Apple : la plus grande taille, pour rester nette agrandie */
+const sharp = (uri: string | null) =>
+  uri ? uri.replace(/\/\d+x\d+bb\./, "/1200x1200bb.") : null;
+
 /** La couverture : dehors l'image, dedans le papier */
 function Board({
   cover,
@@ -352,6 +497,7 @@ function Dots({ color }: { color: string }) {
 
 export default function BookIntro({ data }: { data: BookWrapped }) {
   const reduced = useReducedMotion();
+  const cover = sharp(data.cover);
   const flip = useSharedValue(reduced ? PAGES : 0);
   const shut = useSharedValue(reduced ? 1 : 0);
   const climb = useSharedValue(reduced ? 1 : 0);
@@ -424,7 +570,12 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
       { rotateX: `${interpolate(shut.value, [0, 1], [22, 0])}deg` },
       { translateX: (-W / 2) * shut.value },
       { translateY: interpolate(climb.value, [0, 0.25], [40, 0], "clamp") },
-      { scale: interpolate(shut.value, [0, 1], [1, 1.12]) },
+      // Très gros au début, il recule à mesure que les pages filent
+      {
+        scale:
+          interpolate(flip.value, [0, PAGES], [1.75, 1], "clamp") *
+          interpolate(shut.value, [0, 1], [1, 1.12]),
+      },
     ],
   }));
 
@@ -443,21 +594,7 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
             </View>
             {/* Les feuilles : d'abord tournées, puis rabattues avec la couverture */}
             {Array.from({ length: PAGES }, (_, i) => (
-              <Leaf
-                key={i}
-                flip={flip}
-                shut={shut}
-                angle={(f, s) => {
-                  "worklet";
-                  return -180 * Math.min(1, Math.max(0, f - i)) * (1 - s);
-                }}
-                z={(a) => {
-                  "worklet";
-                  return a > -90 ? PAGES - i : 2 + i;
-                }}
-              >
-                {() => <Paper />}
-              </Leaf>
+              <CurlLeaf key={i} i={i} flip={flip} shut={shut} />
             ))}
             {/* La couverture : ouverte à gauche, elle se rabat sur tout */}
             <Leaf
@@ -481,7 +618,12 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
               )}
             </Leaf>
           </Animated.View>
-          <Solid data={data} ry={ry} depth={depth} shown={closed} />
+          <Solid
+            data={{ ...data, cover }}
+            ry={ry}
+            depth={depth}
+            shown={closed}
+          />
           {stamped && (
             <InkStamp
               label="Terminé"
@@ -578,6 +720,21 @@ const styles = StyleSheet.create({
   under: {
     zIndex: 0,
     boxShadow: "0 20px 40px rgba(0,0,0,0.4)",
+  },
+  curl: {
+    position: "absolute",
+    left: W,
+    top: 0,
+    width: W,
+    height: H,
+  },
+  seg: {
+    position: "absolute",
+    top: 0,
+    width: SEG + 0.5,
+    height: H,
+    overflow: "hidden",
+    backfaceVisibility: "visible",
   },
   shade: {
     backgroundColor: "#2e1b16",
