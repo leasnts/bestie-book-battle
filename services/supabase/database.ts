@@ -324,7 +324,18 @@ export async function deleteChallenge(challengeId: string): Promise<void> {
 // =====================================================
 
 /**
- * Rejoindre un challenge
+ * Rejoindre une lecture avec son code : vérifié côté serveur.
+ *
+ * @returns L'identifiant de la lecture, ou null si le code ne mène nulle part
+ */
+export async function joinChallengeByCode(code: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('join_challenge', { p_code: code.trim() });
+  if (error) throw error;
+  return (data as string | null) ?? null;
+}
+
+/**
+ * Ajouter l'admin à la lecture qu'il vient de créer
  * 
  * Ajoute l'utilisateur comme participant du challenge.
  * Crée automatiquement une entrée de progression initiale (via trigger SQL).

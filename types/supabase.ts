@@ -35,11 +35,14 @@ export interface Database {
       users: {
         Row: {
           id: string; // UUID
+          /** Toujours null : l'identifiant Apple vit dans auth.identities */
           apple_user_id: string | null;
-          email: string;
+          /** Toujours null : l'email vit dans auth.users (cette table est lue par le groupe) */
+          email: string | null;
           first_name: string;
           last_name: string | null;
           profile_photo_url: string | null;
+          /** Toujours null : le jeton vit dans private.push_tokens (save_my_push_token) */
           notification_token: string | null;
           /** Fuseau du téléphone (« Europe/Paris ») : le serveur y compte jours et nuits */
           timezone: string | null;
@@ -53,7 +56,7 @@ export interface Database {
         Insert: {
           id?: string;
           apple_user_id?: string | null;
-          email: string;
+          email?: string | null;
           first_name: string;
           last_name?: string | null;
           profile_photo_url?: string | null;
@@ -69,7 +72,7 @@ export interface Database {
         Update: {
           id?: string;
           apple_user_id?: string | null;
-          email?: string;
+          email?: string | null;
           first_name?: string;
           last_name?: string | null;
           profile_photo_url?: string | null;

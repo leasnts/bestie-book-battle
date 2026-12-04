@@ -10,12 +10,14 @@
  * - ouvre le bon écran quand on touche une notif.
  */
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import { supabase } from '../supabaseConfig';
 import { useAuthStore } from '../stores/authStore';
 import type { NotificationPreferences } from '../types/supabase';
 import { DEFAULT_NOTIFICATION_PREFERENCES } from '../utils/constants';
-import { updateUserProfile } from './supabase/auth';
+import { PUSH_TOKEN_SENT_KEY, updateUserProfile } from './supabase/auth';
 
 /** Ce que le serveur glisse dans chaque notif */
 export interface PushData {
@@ -66,10 +68,17 @@ export async function registerPushToken(userId: string): Promise<void> {
   if (!(await hasNotificationPermission())) return;
   const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+  // Le jeton est rangé côté serveur hors de la table users, que les membres d'un groupe lisent
+  const sent = `${userId}:${token}`;
+  if ((await AsyncStorage.getItem(PUSH_TOKEN_SENT_KEY)) !== sent) {
+    const { error } = await supabase.rpc('save_my_push_token', { p_token: token });
+    if (error) throw error;
+    await AsyncStorage.setItem(PUSH_TOKEN_SENT_KEY, sent);
+  }
   const timezone = deviceTimeZone();
   const user = useAuthStore.getState().user;
-  if (user?.id === userId && user.notification_token === token && user.timezone === timezone) return;
-  const updated = await updateUserProfile(userId, { notification_token: token, timezone });
+  if (user?.id === userId && user.timezone === timezone) return;
+  const updated = await updateUserProfile(userId, { timezone });
   useAuthStore.getState().setUser(updated);
 }
 

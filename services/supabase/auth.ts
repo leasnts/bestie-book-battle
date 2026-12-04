@@ -9,11 +9,22 @@
  * - Déconnexion
  */
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { supabase } from '../../supabaseConfig';
 import { User, UserInsert, UserUpdate } from '../../types/supabase';
 import { withTimeout } from '../../utils/withTimeout';
+
+/** Le dernier jeton de notification donné au serveur (services/notifications.ts) */
+export const PUSH_TOKEN_SENT_KEY = 'push-token-sent';
+
+/** Ce téléphone ne reçoit plus les notifs de ce compte */
+async function forgetPushToken(): Promise<void> {
+  await AsyncStorage.removeItem(PUSH_TOKEN_SENT_KEY);
+  const { error } = await supabase.rpc('forget_my_push_token');
+  if (error) throw error;
+}
 
 /**
  * Résultat de l'authentification Apple
@@ -238,11 +249,7 @@ export async function createOrUpdateUserProfile(
       // L'utilisateur existe : mettre à jour last_login_at
       const { data: updatedUser, error: updateError } = await supabase
         .from('users')
-        .update({ 
-          last_login_at: now,
-          // Mettre à jour l'email s'il a changé
-          email: userData.email || existingUser.email,
-        })
+        .update({ last_login_at: now })
         .eq('id', userData.id)
         .select()
         .single();
@@ -251,10 +258,10 @@ export async function createOrUpdateUserProfile(
       return updatedUser;
     } else {
       // L'utilisateur n'existe pas : le créer
+      // L'email et l'identifiant Apple restent dans le compte de connexion
+      // (auth.users) : la table users est lue par les membres d'un groupe
       const newUser: UserInsert = {
         id: userData.id,
-        apple_user_id: userData.apple_user_id,
-        email: userData.email!,
         first_name: userData.first_name!,
         last_name: userData.last_name,
         last_login_at: now,
@@ -361,6 +368,8 @@ export async function updateUserProfile(
  */
 export async function signOut(): Promise<void> {
   try {
+    // Ce téléphone ne reçoit plus les notifs de ce compte (sans bloquer la déconnexion)
+    await forgetPushToken().catch((e) => console.warn('[notifs] oubli du jeton', e));
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
   } catch (error: any) {
@@ -432,29 +441,22 @@ async function handleAuthChange(
 }
 
 /**
- * Supprimer le compte utilisateur
+ * Supprimer mon compte, vraiment (#267).
  *
- * Supprime le profil dans la table users, puis déconnecte la session Supabase.
- * Note : la suppression complète du compte dans auth.users nécessite une
- * Edge Function côté serveur (service role key) — à implémenter si besoin.
- *
- * @param userId - L'ID de l'utilisateur à supprimer
+ * L'Edge Function delete-account fait tout côté serveur, dans une transaction :
+ * mes clubs et lectures partagés passent au membre suivant, le reste (profil,
+ * progression, notes, réactions, envies, fichiers, compte de connexion) est
+ * effacé. Puis on oublie la session sur ce téléphone.
  */
-export async function deleteUserAccount(userId: string): Promise<void> {
-  try {
-    const { error: deleteError } = await supabase
-      .from('users')
-      .delete()
-      .eq('id', userId);
-
-    if (deleteError) throw deleteError;
-
-    const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
-    if (signOutError) throw signOutError;
-  } catch (error: any) {
+export async function deleteUserAccount(): Promise<void> {
+  const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
+  if (error) {
     console.error('Erreur lors de la suppression du compte :', error);
     throw error;
   }
+  await AsyncStorage.removeItem(PUSH_TOKEN_SENT_KEY);
+  // Le compte n'existe plus : la session locale suffit à effacer
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
 }
 
 /**

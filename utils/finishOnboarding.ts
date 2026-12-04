@@ -39,7 +39,7 @@ export async function saveOnboarding() {
   // La lecture : rejointe, ou créée (à « Invite tes potes », sinon ici)
   let challengeId = invitation?.challengeId ?? store.createdChallengeId;
   if (invitation) {
-    await useProjectStore.getState().joinChallenge(invitation.challengeId, userId);
+    await useProjectStore.getState().joinChallengeByCode(invitation.code);
   } else if (!challengeId) {
     challengeId = (await createReading(userId, book, end ?? null)).id;
     store.patch({ createdChallengeId: challengeId });

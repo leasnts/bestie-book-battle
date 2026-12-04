@@ -42,8 +42,6 @@ export async function ensureProfile(): Promise<string> {
   if (!pendingUserData) throw new Error('Utilisateur non identifié');
   const created = await createOrUpdateUserProfile({
     id: pendingUserData.authId,
-    apple_user_id: pendingUserData.appleUserId,
-    email: pendingUserData.email,
     first_name: pendingUserData.firstName || 'Toi',
     last_name: pendingUserData.lastName || null,
   });
