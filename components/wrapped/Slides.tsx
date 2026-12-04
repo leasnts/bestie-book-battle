@@ -24,7 +24,7 @@ import { PersonThread } from '../ui/LeaderboardSection';
 import { DaysRow, WEEKDAYS, WeekdayRow, addDays } from '../ui/StreakDays';
 import type { BookWrapped, WrappedMate } from '../../hooks/useBookWrapped';
 import { fonts, lowki, postIt, postItDeepOf } from '../../utils/constants';
-import { dayName, dayRange, ratingLabel, startOfDay } from '../../utils/wrapped';
+import { dayName, ratingLabel, startOfDay } from '../../utils/wrapped';
 import CardPack, { FLIP_AFTER_OPEN } from './CardPack';
 import RatingStars from './RatingStars';
 import { CREAM, CREAM_FILL, GhostWord, INK, slam, useCountUp, rise, appear, EASE } from './parts';
@@ -86,6 +86,20 @@ function Figure({ value, word, color, delay = 0 }: { value: number; word: string
 /** YYYY-MM-DD d'un jour, à l'heure d'ici */
 const keyOf = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Le calendrier se remplit après le chiffre, un jour tous les CAL_STEP ms */
+const CAL_AT = 1100;
+const CAL_STEP = 45;
+const MONTHS_FULL = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const longDay = (d: Date) => `${d.getDate() === 1 ? '1er' : d.getDate()} ${MONTHS_FULL[d.getMonth()]}`;
+
+/** « Du 22 novembre au 3 décembre, sans lâcher un seul jour » */
+function daysLine(s: NonNullable<BookWrapped['stats']>) {
+  if (s.days <= 1) return `Le ${longDay(s.lastDay)},\nd’une traite`;
+  const off = s.days - s.readingDays;
+  const pause = off === 0 ? 'sans lâcher un seul jour' : off === 1 ? 'avec un seul jour de pause' : `avec ${off} jours de pause`;
+  return `Du ${longDay(s.firstDay)} au ${longDay(s.lastDay)},\n${pause}`;
+}
+
 /** 6 semaines au plus : au-delà, les dernières */
 const MAX_WEEKS = 6;
 
@@ -112,13 +126,22 @@ function ReadingCalendar({ data }: { data: BookWrapped }) {
   }
   return (
     <View>
-      <Animated.View entering={FadeIn.duration(500).delay(900).easing(EASE)}>
+      <Animated.View entering={FadeIn.duration(500).delay(CAL_AT - 200).easing(EASE)}>
         <WeekdayRow letters={WEEKDAYS} cellWidth={cell} dark />
       </Animated.View>
+      {/* Les jours se posent dans l'ordre, le ruban rouge se trace sous eux */}
       {weeks.map((days, r) => (
-        <Animated.View key={r} entering={FadeIn.duration(500).delay(1000 + r * 110).easing(EASE)}>
-          <DaysRow days={days} cellWidth={cell} today={addDays(last, 1)} read={read} saved={new Set()} lit dark />
-        </Animated.View>
+        <DaysRow
+          key={r}
+          days={days}
+          cellWidth={cell}
+          today={addDays(last, 1)}
+          read={read}
+          saved={new Set()}
+          lit
+          dark
+          reveal={{ at: CAL_AT + r * 7 * CAL_STEP, step: CAL_STEP }}
+        />
       ))}
     </View>
   );
@@ -126,14 +149,13 @@ function ReadingCalendar({ data }: { data: BookWrapped }) {
 
 export function DaysSlide({ data }: { data: BookWrapped }) {
   const s = data.stats!;
-  const off = s.days - s.readingDays;
-  const pause = off === 0 ? 'sans un jour de pause' : off === 1 ? '1 seul jour sans' : `${off} jours sans`;
+  const weeks = Math.min(MAX_WEEKS, Math.ceil(s.days / 7) + 1);
   return (
     <Frame title="Lu en" color={CREAM}>
       <Figure value={s.days} word={s.days > 1 ? 'jours' : 'jour'} color={CREAM} delay={300} />
       <ReadingCalendar data={data} />
-      <Animated.Text entering={rise(1700)} style={[styles.sub, { color: CREAM }]}>
-        {`${dayRange(s.firstDay, s.lastDay)},\n${pause}`}
+      <Animated.Text entering={rise(CAL_AT + weeks * 7 * CAL_STEP)} style={[styles.sub, { color: CREAM }]}>
+        {daysLine(s)}
       </Animated.Text>
     </Frame>
   );
@@ -182,7 +204,10 @@ export function BigDaySlide({ data }: { data: BookWrapped }) {
                   style={StyleSheet.absoluteFill}
                 />
               </Animated.View>
-              <Text style={[styles.weekLetter, d.big && styles.weekValueBig]}>{WEEK_LETTERS[i]}</Text>
+              {/* La lettre arrive avec sa barre, pas avant */}
+              <Animated.Text entering={FadeIn.duration(500).delay(1900 + i * 70).easing(EASE)} style={[styles.weekLetter, d.big && styles.weekValueBig]}>
+                {WEEK_LETTERS[i]}
+              </Animated.Text>
             </View>
           );
         })}

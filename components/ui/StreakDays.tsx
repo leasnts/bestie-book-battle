@@ -14,7 +14,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeInDown, LinearTransition } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown, Keyframe, LinearTransition } from 'react-native-reanimated';
 import { colors, fonts, lowki } from '../../utils/constants';
 import { ACCENT_SCALE } from './AccentWord';
 import { BonusBookmark } from './BonusPill';
@@ -38,7 +38,7 @@ const DAY_FLAME_CENTER = { x: (612.5 / 1206) * DAY_FLAME_SIZE, y: (728.5 / 1206)
 /** Le ruban d'une série : le rouge de la charte, à peine posé */
 const RIBBON = [`${lowki.red.light}24`, `${lowki.red.dark}24`] as const;
 /** Sur un fond foncé : la crème, à peine posée */
-const RIBBON_DARK = ['rgba(255,244,232,0.2)', 'rgba(255,244,232,0.13)'] as const;
+const RIBBON_DARK = [lowki.red.light, lowki.red.dark] as const;
 
 /** Le marque-page qui se pose : il descend dans sa case, sans rebond */
 const BOOKMARK_DROP = FadeInDown.duration(420).easing(Easing.out(Easing.cubic));
@@ -84,12 +84,26 @@ interface DaysRowProps {
   awaiting?: string[];
   /** Toutes les flammes allumées, même celles des séries d'avant (le récap d'un livre) */
   lit?: boolean;
-  /** Sur un fond foncé (le récap) : chiffres et ruban en crème */
+  /** Sur un fond foncé (le récap) : chiffres crème, ruban rouge */
   dark?: boolean;
+  /**
+   * Les jours apparaissent un par un dans l'ordre de lecture, à partir de
+   * `at` ms, un tous les `step` ms ; le ruban se trace sous eux au même pas
+   */
+  reveal?: { at: number; step: number };
 }
 
+/** Le ruban qui se trace de gauche à droite */
+const draw = (delay: number, duration: number) =>
+  new Keyframe({
+    0: { transform: [{ scaleX: 0 }] },
+    100: { transform: [{ scaleX: 1 }], easing: Easing.inOut(Easing.quad) },
+  })
+    .duration(duration)
+    .delay(delay);
+
 /** Une rangée de jours, avec le ruban sous chaque série qui s'y suit */
-export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaiting, lit, dark = false }: DaysRowProps) {
+export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaiting, lit, dark = false, reveal }: DaysRowProps) {
   // Un jour compte dans la série s'il est lu ou gardé
   const kept = (d: string | null) => !!d && (read.has(d) || saved.has(d));
   // Le début de la série en cours (vivante tant qu'hier compte) : seule sa flamme brûle
@@ -102,8 +116,10 @@ export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaitin
         <Animated.View
           key={from}
           layout={dropping?.length ? RIBBON_JOIN : undefined}
+          entering={reveal ? draw(reveal.at + from * reveal.step, (to - from) * reveal.step + 260) : undefined}
           style={[
             styles.ribbon,
+            reveal && styles.ribbonDraw,
             { left: from * cellWidth + (cellWidth - DISC) / 2, width: (to - from) * cellWidth + DISC },
           ]}
         >
@@ -112,8 +128,8 @@ export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaitin
       ))}
       {days.map((day, c) =>
         day ? (
+          <Animated.View key={day} entering={reveal ? FadeIn.duration(320).delay(reveal.at + c * reveal.step) : undefined}>
           <DayCell
-            key={day}
             day={day}
             width={cellWidth}
             isToday={day === today}
@@ -128,6 +144,7 @@ export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaitin
             past={!lit && day !== current}
             dark={dark}
           />
+          </Animated.View>
         ) : (
           <View key={`empty-${c}`} style={{ width: cellWidth }} />
         ),
@@ -231,6 +248,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.accent,
     fontSize: 13 * ACCENT_SCALE,
     color: colors.textTertiary,
+  },
+  ribbonDraw: {
+    transformOrigin: 'left',
   },
   ribbon: {
     position: 'absolute',
