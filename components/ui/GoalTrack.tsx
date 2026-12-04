@@ -136,23 +136,16 @@ export function Seam({
   readUntil,
   y = TRACK_HEIGHT / 2,
   readColor = THREAD_READ,
-  aheadColor = THREAD_AHEAD,
-  r = STITCH_R,
-  step = STITCH_STEP,
 }: {
   width: number;
   readUntil: number;
   y?: number;
   readColor?: string;
-  aheadColor?: string;
-  /** Rayon d'un point et pas entre deux, pour un fil plus gros */
-  r?: number;
-  step?: number;
 }) {
   const stitches = [];
-  for (let x = 0; x <= width; x += step) {
+  for (let x = 0; x <= width; x += STITCH_STEP) {
     stitches.push(
-      <Circle key={x} cx={x} cy={y} r={r} fill={x < readUntil ? readColor : aheadColor} />,
+      <Circle key={x} cx={x} cy={y} r={STITCH_R} fill={x < readUntil ? readColor : THREAD_AHEAD} />,
     );
   }
   return <>{stitches}</>;

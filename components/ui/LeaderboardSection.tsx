@@ -130,27 +130,16 @@ function useRollingCounter(target: number, duration = 800, enabled = true): numb
  * % de la personne (rouge pour moi), puis un nœud bombé. À 0 %, pas de nœud :
  * rien n'est encore cousu.
  */
-export function PersonThread({
-  percent,
-  me,
-  light = false,
-}: {
-  percent: number;
-  me: boolean;
-  /** Sur un fond foncé (le récap) : le fil et le nœud en crème, plus gros */
-  light?: boolean;
-}) {
-  const knotR = light ? 5.5 : KNOT_R;
-  const height = knotR * 2 + 2;
+export function PersonThread({ percent, me }: { percent: number; me: boolean }) {
   const [width, setWidth] = useState(0);
   // Le fil s'arrête à un rayon de nœud des bords : le nœud n'est jamais coupé
-  const inner = Math.max(0, width - knotR * 2);
+  const inner = Math.max(0, width - KNOT_R * 2);
   const until = (inner * Math.min(Math.max(percent, 0), 100)) / 100;
-  const knot = light ? 'url(#progressKnotCream)' : me ? 'url(#progressKnotMe)' : 'url(#progressKnotInk)';
+  const knot = me ? 'url(#progressKnotMe)' : 'url(#progressKnotInk)';
   return (
-    <View style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    <View style={styles.thread} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width > 0 && (
-        <Svg width={width} height={height}>
+        <Svg width={width} height={THREAD_HEIGHT}>
           <Defs>
             <RadialGradient id="progressKnotMe" cx="35%" cy="30%" r="80%">
               <Stop offset="0" stopColor="#bc6271" />
@@ -162,23 +151,15 @@ export function PersonThread({
               <Stop offset="0.55" stopColor={lowki.chocolate.light} />
               <Stop offset="1" stopColor={lowki.chocolate.dark} />
             </RadialGradient>
-            <RadialGradient id="progressKnotCream" cx="35%" cy="30%" r="80%">
-              <Stop offset="0" stopColor="#ffffff" />
-              <Stop offset="0.55" stopColor="#fbf3ea" />
-              <Stop offset="1" stopColor="#e3d2bf" />
-            </RadialGradient>
           </Defs>
-          <G x={knotR}>
+          <G x={KNOT_R}>
             <Seam
               width={inner}
               readUntil={percent > 0 ? until + 0.5 : 0}
-              y={height / 2}
-              r={light ? 2 : undefined}
-              step={light ? 8 : undefined}
-              readColor={light ? '#fbf3ea' : me ? colors.accent : undefined}
-              aheadColor={light ? 'rgba(255,240,230,0.3)' : undefined}
+              y={THREAD_HEIGHT / 2}
+              readColor={me ? colors.accent : undefined}
             />
-            {percent > 0 && <Circle cx={until} cy={height / 2} r={knotR} fill={knot} />}
+            {percent > 0 && <Circle cx={until} cy={THREAD_HEIGHT / 2} r={KNOT_R} fill={knot} />}
           </G>
         </Svg>
       )}
@@ -325,6 +306,8 @@ const SIZES: Record<RowSize, { avatar: number; name: number; score: number; gap:
 };
 /** Arrondi des avatars, en part du côté (carré arrondi, comme partout) */
 export const AVATAR_ROUND = 0.32;
+/** Hauteur du dessin du fil : assez pour le nœud */
+const THREAD_HEIGHT = KNOT_R * 2 + 2;
 
 const styles = StyleSheet.create({
   rows: {
@@ -380,6 +363,11 @@ const styles = StyleSheet.create({
   },
   scoreMe: {
     color: colors.accent,
+  },
+  // Le fil tient dans la ligne : à 100 %, le nœud s'arrête au bord du %, jamais
+  // coupé par le cadre
+  thread: {
+    height: THREAD_HEIGHT,
   },
   gap: {
     flexDirection: 'row',

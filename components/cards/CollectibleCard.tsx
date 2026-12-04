@@ -28,7 +28,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Sparkle } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   FadeIn,
@@ -43,7 +44,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient as SvgGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { buzz } from '../../utils/feel';
 import { fonts, lowki } from '../../utils/constants';
 import { keepLinesTogether } from '../../utils/lineBreaks';
@@ -501,7 +502,52 @@ export default function CollectibleCard({
     },
   );
 
-  const flip = () => {
+  // La carte se penche vers le doigt, un reflet suit la lumière
+  // (« card tilt » de transitions.dev) ; lâchée, elle revient doucement à plat
+  const tiltX = useSharedValue(0);
+  const tiltY = useSharedValue(0);
+  const glareX = useSharedValue(CARD.width / 2);
+  const glareY = useSharedValue(CARD.height / 2);
+  const glare = useSharedValue(0);
+  const follow = { duration: 160, easing: EASE };
+  const settleBack = { duration: 1000, easing: EASE };
+  const lean = (x: number, y: number) => {
+    'worklet';
+    const nx = Math.min(Math.max(x / CARD.width, 0), 1) - 0.5;
+    const ny = Math.min(Math.max(y / CARD.height, 0), 1) - 0.5;
+    tiltX.value = withTiming(-ny * 2 * TILT, follow);
+    tiltY.value = withTiming(nx * 2 * TILT, follow);
+    glareX.value = withTiming(x, follow);
+    glareY.value = withTiming(y, follow);
+  };
+  const pan = Gesture.Pan()
+    .enabled(!reduced)
+    .minDistance(0)
+    .onBegin((e) => {
+      lean(e.x, e.y);
+      glare.value = withTiming(1, { duration: 300, easing: EASE });
+    })
+    .onUpdate((e) => lean(e.x, e.y))
+    .onFinalize(() => {
+      tiltX.value = withTiming(0, settleBack);
+      tiltY.value = withTiming(0, settleBack);
+      glare.value = withTiming(0, { duration: 300, easing: EASE });
+    });
+  const tap = Gesture.Tap()
+    .maxDuration(300)
+    .onEnd(() => {
+      runOnJS(flip)();
+    });
+  const gesture = Gesture.Simultaneous(pan, tap);
+  const tiltStyle = useAnimatedStyle(() => ({
+    transform: [{ perspective: 1000 }, { rotateX: `${tiltX.value}deg` }, { rotateY: `${tiltY.value}deg` }],
+  }));
+  const glareStyle = useAnimatedStyle(() => ({
+    opacity: glare.value,
+    transform: [{ translateX: glareX.value - GLARE / 2 }, { translateY: glareY.value - GLARE / 2 }],
+  }));
+
+  function flip() {
     if (!back || !shown) return;
     buzz(Haptics.ImpactFeedbackStyle.Light);
     const next = !onBack;
@@ -521,11 +567,13 @@ export default function CollectibleCard({
     <View style={styles.place}>
       {!reduced && SPARKS.map((s, i) => <Twinkle key={i} x={s.x} y={s.y} size={s.size} delay={g + 200 + s.d} />)}
       <Animated.View entering={still ? undefined : rise(0, 800)}>
-        <Pressable
-          onPress={flip}
-          disabled={!back || !shown}
+        <GestureDetector gesture={gesture}>
+        <Animated.View
+          style={tiltStyle}
+          accessible={back}
           accessibilityRole={back ? 'button' : undefined}
           accessibilityLabel={back ? (onBack ? 'Retourner la carte côté profil' : 'Retourner la carte, voir mes chiffres') : undefined}
+          onAccessibilityTap={flip}
         >
           <Animated.View style={[styles.face, frontStyle]}>
             <CardFront card={card} stats={stats} edition={edition} delay={g} sheen={!reduced} stampSet={still} />
@@ -535,13 +583,52 @@ export default function CollectibleCard({
               {shown && back ? <CardBack card={card} stats={backStats!} book={book} edition={edition} sheen={!reduced} /> : <Closed />}
             </Animated.View>
           )}
-        </Pressable>
+          {/* Le reflet, découpé à la forme de la face visible (son grand coin change de côté) */}
+          <View
+            pointerEvents="none"
+            style={[styles.glareClip, onBack ? { borderTopLeftRadius: CORNER } : { borderTopRightRadius: CORNER }]}
+          >
+            <Animated.View style={[styles.glare, glareStyle]}>
+              <Svg width={GLARE} height={GLARE}>
+                <Defs>
+                  <RadialGradient id="cardGlare" cx="50%" cy="50%" r="50%">
+                    <Stop offset="0" stopColor="#ffffff" stopOpacity={0.32} />
+                    <Stop offset="0.45" stopColor="#ffffff" stopOpacity={0.12} />
+                    <Stop offset="1" stopColor="#ffffff" stopOpacity={0} />
+                  </RadialGradient>
+                </Defs>
+                <Circle cx={GLARE / 2} cy={GLARE / 2} r={GLARE / 2} fill="url(#cardGlare)" />
+              </Svg>
+            </Animated.View>
+          </View>
+        </Animated.View>
+        </GestureDetector>
       </Animated.View>
     </View>
   );
 }
 
+/** L'inclinaison maximale, en degrés, et la taille du reflet */
+const TILT = 9;
+const GLARE = 420;
+
 const styles = StyleSheet.create({
+  glareClip: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: CARD.width,
+    height: CARD.height,
+    borderRadius: RADIUS,
+    overflow: 'hidden',
+  },
+  glare: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: GLARE,
+    height: GLARE,
+  },
   place: {
     width: CARD.width,
     height: STAMP.top + STAMP.size,

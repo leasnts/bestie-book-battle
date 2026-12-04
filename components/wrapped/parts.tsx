@@ -100,8 +100,14 @@ export function GhostWord({
  */
 export const EASE = Easing.bezier(0.22, 1, 0.36, 1);
 
-/** Monte un peu et apparaît */
-export const rise = (delay = 0, duration = 700) => FadeInDown.duration(duration).delay(delay).easing(EASE).withInitialValues({ transform: [{ translateY: 18 }] });
+/**
+ * Monte un peu et apparaît. L'échelle de transitions.dev (« texts reveal ») :
+ * 12 pt en 500 ms, 40 ms d'écart entre deux lignes (Lea, 2026-12-04)
+ */
+export const rise = (delay = 0, duration = 500) => FadeInDown.duration(duration).delay(delay).easing(EASE).withInitialValues({ transform: [{ translateY: 12 }] });
+
+/** L'écart entre deux éléments d'une cascade */
+export const STAGGER = 40;
 
 /** Apparaît en grandissant un peu, sans dépasser */
 export const appear = (delay = 0, from = 0.85, duration = 650) =>

@@ -14,19 +14,20 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, Keyframe } from 'react-native-reanimated';
+import Animated, { FadeIn, Keyframe, useAnimatedProps, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
+import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import Button3D from '../Button3D';
 import NoteSticker from '../ui/NoteSticker';
 import { InkStamp } from '../ui/Stamp';
 import { StitchBorder } from '../ui/Stitch';
 import { AccentUnit } from '../ui/AccentWord';
-import { PersonThread } from '../ui/LeaderboardSection';
 import { DaysRow, WEEKDAYS, WeekdayRow, addDays } from '../ui/StreakDays';
 import type { BookWrapped, WrappedMate } from '../../hooks/useBookWrapped';
 import { fonts, lowki, postIt, postItDeepOf } from '../../utils/constants';
 import { dayName, ratingLabel, startOfDay } from '../../utils/wrapped';
 import CardPack, { FLIP_AFTER_OPEN } from './CardPack';
 import RatingStars from './RatingStars';
+import RollingNumber from './RollingNumber';
 import { CREAM, CREAM_FILL, GhostWord, INK, slam, useCountUp, rise, appear, EASE } from './parts';
 
 /** Le bas de l'en-tête (barres, livre, croix), dans le repère des diapos */
@@ -69,14 +70,13 @@ function Frame({
 
 /** Le chiffre géant, son mot fantôme collé dessous */
 function Figure({ value, word, color, delay = 0 }: { value: number; word: string; color: string; delay?: number }) {
-  const n = useCountUp(value, delay);
   // 4 chiffres et plus : plus petit, pour tenir dans l'écran
   const digits = String(value).length;
   const size = digits <= 2 ? 168 : digits === 3 ? 150 : 112;
   const line = size * 1.06;
   return (
-    <Animated.View entering={FadeIn.duration(600).delay(delay).easing(EASE)} style={{ height: line + size * 0.3 }}>
-      <Text style={[styles.figureText, { color, fontSize: size, lineHeight: line }]}>{n}</Text>
+    <Animated.View entering={FadeIn.duration(400).delay(delay).easing(EASE)} style={{ height: line + size * 0.3 }}>
+      <RollingNumber value={value} delay={delay} line={line} style={{ ...styles.figureText, color, fontSize: size, lineHeight: line }} />
       <GhostWord word={word} size={size * 0.52} color={color} style={{ left: size * 0.55, top: line - size * 0.42 }} />
     </Animated.View>
   );
@@ -321,9 +321,64 @@ function Avatar({ mate, size }: { mate: WrappedMate; size: number }) {
   );
 }
 
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+/** Le fil du récap : plus gros que celui de l'accueil */
+const SEW = { r: 2, step: 8, knot: 5.5 };
+
+/** Un point du fil : il s'encre quand l'aiguille passe dessus */
+function Stitch({ x, y, p }: { x: number; y: number; p: SharedValue<number> }) {
+  const props = useAnimatedProps(() => ({ fillOpacity: p.value >= x ? 1 : 0 }));
+  return <AnimatedCircle cx={x} cy={y} r={SEW.r} fill={CREAM} animatedProps={props} />;
+}
+
+/**
+ * Le fil pointillé de la progression, qui se coud : l'aiguille (le nœud)
+ * avance jusqu'au % de la personne et encre chaque point en passant
+ */
+function SewnThread({ percent, delay }: { percent: number; delay: number }) {
+  const [width, setWidth] = useState(0);
+  const inner = Math.max(0, width - SEW.knot * 2);
+  const until = (inner * Math.min(Math.max(percent, 0), 100)) / 100;
+  const p = useSharedValue(0);
+  useEffect(() => {
+    if (width === 0) return;
+    p.value = withDelay(delay, withTiming(until, { duration: 500 + percent * 9, easing: EASE }));
+  }, [width, until, percent, delay, p]);
+  const knot = useAnimatedProps(() => ({ cx: p.value, fillOpacity: p.value > 0.5 ? 1 : 0 }));
+  const h = SEW.knot * 2 + 2;
+  const xs: number[] = [];
+  for (let x = 0; x <= inner; x += SEW.step) xs.push(x);
+  return (
+    <View style={{ height: h }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {width > 0 && (
+        <Svg width={width} height={h}>
+          <Defs>
+            <RadialGradient id="sewKnot" cx="35%" cy="30%" r="80%">
+              <Stop offset="0" stopColor="#ffffff" />
+              <Stop offset="0.55" stopColor={CREAM} />
+              <Stop offset="1" stopColor="#e3d2bf" />
+            </RadialGradient>
+          </Defs>
+          <G x={SEW.knot}>
+            {xs.map((x) => (
+              <Circle key={`a${x}`} cx={x} cy={h / 2} r={SEW.r} fill="rgba(255,240,230,0.3)" />
+            ))}
+            {xs
+              .filter((x) => x <= until + 0.5)
+              .map((x) => (
+                <Stitch key={`r${x}`} x={x} y={h / 2} p={p} />
+              ))}
+            {percent > 0 && <AnimatedCircle cy={h / 2} r={SEW.knot} fill="url(#sewKnot)" animatedProps={knot} />}
+          </G>
+        </Svg>
+      )}
+    </View>
+  );
+}
+
 /** [photo] [prénom … %], et dessous le fil pointillé de l'accueil, encré jusqu'au % */
 function MateRow({ mate, i }: { mate: WrappedMate; i: number }) {
-  const pct = useCountUp(mate.percent, 900 + i * 180, 900);
+  const pct = useCountUp(mate.percent, 900 + i * 180, 500 + mate.percent * 9);
   return (
     <View style={styles.mate} accessible accessibilityLabel={`${mate.name}, ${mate.percent} pour cent`}>
       <Animated.View entering={appear(600 + i * 180)}>
@@ -341,7 +396,7 @@ function MateRow({ mate, i }: { mate: WrappedMate; i: number }) {
             </AccentUnit>
           </Text>
         </View>
-        <PersonThread percent={mate.percent} me={false} light />
+        <SewnThread percent={mate.percent} delay={900 + i * 180} />
       </Animated.View>
     </View>
   );
@@ -386,6 +441,37 @@ export function ProfileSlide({ data, onNext }: { data: BookWrapped; onNext: () =
 }
 
 // ─── À toi de noter ─────────────────────────────────────────────────────────
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+/** La longueur du tracé de la coche Lucide (M20 6 9 17l-5-5) */
+const CHECK_LENGTH = 22.7;
+
+/**
+ * La coche Lucide qui se dessine (« success check » de transitions.dev) :
+ * elle arrive en tournant un peu, puis son trait se trace
+ */
+function DrawnCheck() {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withDelay(80, withTiming(1, { duration: 500, easing: EASE }));
+  }, [t]);
+  const stroke = useAnimatedProps(() => ({ strokeDashoffset: CHECK_LENGTH * (1 - t.value) }));
+  return (
+    <Animated.View entering={appear(0, 0.6, 400)}>
+      <Svg width={22} height={22} viewBox="0 0 24 24">
+        <AnimatedPath
+          d="M20 6 9 17l-5-5"
+          stroke={CREAM}
+          strokeWidth={2.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+          strokeDasharray={`${CHECK_LENGTH} ${CHECK_LENGTH}`}
+          animatedProps={stroke}
+        />
+      </Svg>
+    </Animated.View>
+  );
+}
 export function RateSlide({
   rating,
   review,
@@ -394,6 +480,7 @@ export function RateSlide({
   onLater,
   onSave,
   saving,
+  saved,
   bottom,
 }: {
   rating: number;
@@ -403,6 +490,8 @@ export function RateSlide({
   onLater: () => void;
   onSave: () => void;
   saving: boolean;
+  /** Enregistrée : la coche se dessine dans le bouton */
+  saved: boolean;
   /** La zone sûre du bas : les boutons restent au-dessus de la barre d'accueil */
   bottom: number;
 }) {
@@ -443,8 +532,15 @@ export function RateSlide({
           <Button3D variant="secondary" onPress={onLater}>
             Plus tard
           </Button3D>
-          <Button3D variant="primary" onPress={onSave} loading={saving} disabled={rating === 0 && review.trim() === ''}>
-            Enregistrer
+          <Button3D
+            variant="primary"
+            // Enregistrée : le bouton reste plein (pas grisé), il ne fait plus rien
+            onPress={saved ? () => {} : onSave}
+            loading={saving}
+            disabled={!saved && rating === 0 && review.trim() === ''}
+            iconComponent={saved ? <DrawnCheck /> : undefined}
+          >
+            {saved ? 'Enregistrée' : 'Enregistrer'}
           </Button3D>
         </View>
       </View>

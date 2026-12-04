@@ -22,6 +22,8 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-na
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import Animated, {
   FadeIn,
+  FadeOut,
+  Keyframe,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -34,7 +36,7 @@ import GlassButton from "../components/ui/GlassButton";
 import { CoverImage } from "../components/ui/BookCover";
 import { CARD_LOOKS } from "../utils/cards";
 import type { ProfileKey } from "../utils/wrapped";
-import { BG, CREAM, CREAM_FILL, INK, WASH } from "../components/wrapped/parts";
+import { BG, CREAM, CREAM_FILL, EASE, INK, WASH } from "../components/wrapped/parts";
 import {
   BigDaySlide,
   DaysSlide,
@@ -79,6 +81,20 @@ interface Slide {
   /** Durée avant la suivante ; absente = on attend un geste (noter, partager) */
   dur?: number;
 }
+
+/** Le temps de voir la coche se dessiner avant de passer au partage */
+const SAVED_HOLD = 750;
+
+/** Le passage d'une diapo à l'autre */
+const SWAP_IN = 350;
+const SLIDE_IN = new Keyframe({
+  0: { opacity: 0, transform: [{ translateY: 8 }] },
+  100: { opacity: 1, transform: [{ translateY: 0 }], easing: EASE },
+}).duration(250);
+const SLIDE_OUT = new Keyframe({
+  0: { opacity: 1, transform: [{ translateY: 0 }] },
+  100: { opacity: 0, transform: [{ translateY: -8 }], easing: EASE },
+}).duration(150);
 
 function slidesOf(data: BookWrapped): Slide[] {
   // Jamais de fond blanc : rouge, chocolat, beurre, l'aquarelle (Lea, 2026-12-03)
@@ -259,6 +275,7 @@ export default function WrappedScreen() {
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   // Ma note déjà donnée revient dans les étoiles
   useEffect(() => {
@@ -309,8 +326,14 @@ export default function WrappedScreen() {
 
   const save = async () => {
     if (!id || !userId) return;
+    // Enregistrée : la coche se dessine dans le bouton, puis on passe à la suite
+    const done = () => {
+      feel("valider");
+      setSaved(true);
+      setTimeout(() => go(index + 1), SAVED_HOLD);
+    };
     if (demo) {
-      go(index + 1);
+      done();
       return;
     }
     setSaving(true);
@@ -319,8 +342,7 @@ export default function WrappedScreen() {
         rating: rating > 0 ? rating : null,
         review,
       });
-      feel("valider");
-      go(index + 1);
+      done();
     } catch (error) {
       oops("Ta note ne s’est pas enregistrée", error, { retry: save });
     } finally {
@@ -348,9 +370,12 @@ export default function WrappedScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* Le fond passe d'une diapo à l'autre en fondu enchaîné : l'ancien
+          reste dessous le temps que le nouveau arrive */}
       <Animated.View
         key={`bg-${slide.id}`}
-        entering={FadeIn.duration(350)}
+        entering={FadeIn.duration(SWAP_IN).easing(EASE)}
+        exiting={FadeOut.duration(1).delay(SWAP_IN)}
         style={StyleSheet.absoluteFill}
       >
         <LinearGradient colors={slide.bg} style={StyleSheet.absoluteFill} />
@@ -380,8 +405,12 @@ export default function WrappedScreen() {
         </View>
       )}
 
-      <View
+      {/* La diapo qui part s'efface vite en montant un peu, la suivante
+          arrive (« page slide » de transitions.dev) */}
+      <Animated.View
         key={slide.id + variant}
+        entering={SLIDE_IN}
+        exiting={SLIDE_OUT}
         style={[StyleSheet.absoluteFill, slide.id === "fin" && styles.above]}
         pointerEvents="box-none"
       >
@@ -406,6 +435,7 @@ export default function WrappedScreen() {
               onLater={() => go(index + 1)}
               onSave={save}
               saving={saving}
+              saved={saved}
               bottom={insets.bottom}
             />
           )}
@@ -413,7 +443,7 @@ export default function WrappedScreen() {
             <WrappedShare data={data} rating={rating} bottom={insets.bottom} />
           )}
         </View>
-      </View>
+      </Animated.View>
 
       {/* Les barres, le livre, la croix */}
       <View style={[styles.bars, { top: insets.top + 6 }]} pointerEvents="none">

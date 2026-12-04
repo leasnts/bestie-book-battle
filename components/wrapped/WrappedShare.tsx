@@ -17,8 +17,15 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Share as ShareIcon } from 'lucide-react-native';
 import React, { useRef, useState } from 'react';
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Share, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  interpolate,
+  runOnJS,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Button3D from '../Button3D';
 import { CoverImage } from '../ui/BookCover';
 import type { BookWrapped } from '../../hooks/useBookWrapped';
@@ -215,6 +222,16 @@ export default function WrappedShare({ data, rating, bottom }: { data: BookWrapp
   const refs = useRef<(React.ComponentRef<typeof View> | null)[]>([]);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
+  const scrollX = useSharedValue(0);
+  const lastIndex = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollX.value = e.contentOffset.x;
+    const next = Math.round(e.contentOffset.x / STEP);
+    if (next !== lastIndex.value) {
+      lastIndex.value = next;
+      runOnJS(setIndex)(next);
+    }
+  });
 
   const share = async () => {
     const target = refs.current[index];
@@ -235,18 +252,17 @@ export default function WrappedShare({ data, rating, bottom }: { data: BookWrapp
   return (
     <View style={[styles.column, { paddingBottom: bottom + 12 }]}>
       <Animated.View entering={rise()} style={styles.carousel}>
-        <ScrollView
+        <Animated.ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          snapToInterval={THUMB + GAP}
+          snapToInterval={STEP}
           decelerationRate="fast"
           contentContainerStyle={styles.track}
-          onScroll={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / (THUMB + GAP)))}
-          scrollEventThrottle={32}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
         >
           {posters.map((p, i) => (
-            // L'ombre sur une vue qui ne rogne pas, la découpe arrondie dedans
-            <View key={p.key} style={[styles.thumbOuter, !p.clear && styles.thumbShadow]} accessibilityLabel={p.label}>
+            <PosterSlot key={p.key} i={i} x={scrollX} shadow={!p.clear} label={p.label}>
               <View style={[styles.thumb, p.clear && styles.checker]}>
                 {p.clear && <Checker />}
                 <View style={styles.scaled}>
@@ -254,10 +270,11 @@ export default function WrappedShare({ data, rating, bottom }: { data: BookWrapp
                     {p.node}
                   </View>
                 </View>
+                <PosterDim i={i} x={scrollX} />
               </View>
-            </View>
+            </PosterSlot>
           ))}
-        </ScrollView>
+        </Animated.ScrollView>
       </Animated.View>
       <View style={styles.dots} pointerEvents="none">
         {posters.map((p, i) => (
@@ -274,6 +291,33 @@ export default function WrappedShare({ data, rating, bottom }: { data: BookWrapp
 }
 
 const colorsInk = '#482b24';
+const STEP = THUMB + GAP;
+
+/** Sa distance au centre du carrousel, en affiches (0 = au centre) */
+const away = (x: number, i: number) => {
+  'worklet';
+  return Math.min(Math.abs(x / STEP - i), 1);
+};
+
+/**
+ * Une affiche du carrousel : au centre à sa taille, sur les côtés un peu plus
+ * petite ; elle grandit en arrivant au centre. L'ombre sur une vue qui ne
+ * rogne pas, la découpe arrondie dedans.
+ */
+function PosterSlot({ i, x, shadow, label, children }: { i: number; x: SharedValue<number>; shadow: boolean; label: string; children: React.ReactNode }) {
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: interpolate(away(x.value, i), [0, 1], [1, 0.88]) }] }));
+  return (
+    <Animated.View style={[styles.thumbOuter, shadow && styles.thumbShadow, style]} accessibilityLabel={label}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** Le voile des affiches sur les côtés : hors de la capture, il n'est jamais partagé */
+function PosterDim({ i, x }: { i: number; x: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => ({ opacity: interpolate(away(x.value, i), [0, 1], [0, 0.4]) }));
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, style]} />;
+}
 
 /** Le damier d'un fond transparent, pour voir qu'il n'y a rien derrière */
 function Checker() {
@@ -322,6 +366,9 @@ const styles = StyleSheet.create({
   },
   thumbShadow: {
     boxShadow: '0 16px 32px rgba(0,0,0,0.38)',
+  },
+  dim: {
+    backgroundColor: '#1d0f0c',
   },
   checker: {
     backgroundColor: 'rgba(255,250,243,0.04)',
