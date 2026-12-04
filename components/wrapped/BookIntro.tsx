@@ -31,7 +31,7 @@ import type { BookWrapped } from "../../hooks/useBookWrapped";
 import { fonts, lowki } from "../../utils/constants";
 import { buzz, feel } from "../../utils/feel";
 import Confetti from "./Confetti";
-import { CREAM, EASE, GhostWord, slam } from "./parts";
+import { CREAM, slam } from "./parts";
 import * as Haptics from "expo-haptics";
 
 /** Une page du livre ouvert, au format d'une couverture */
@@ -46,9 +46,7 @@ const T = {
   flipFor: 1500,
   shut: 1780,
   shutFor: 240,
-  climb: 2350,
-  climbFor: 1400,
-  stamp: 3850,
+  stamp: 2750,
 };
 /** Le zoom de départ : on ne voit que du papier, puis le livre recule */
 const ZOOM = 9;
@@ -331,7 +329,7 @@ function Hinge() {
 /** Une perspective commune : toutes les faces la prennent au centre du livre */
 const EYE = 900;
 /** La taille du livre fermé, à la fin */
-const FINAL = 1.4;
+const FINAL = 1.75;
 
 /**
  * Le livre fermé, en volume : la couverture et la tranche des pages, qui
@@ -440,95 +438,11 @@ function Solid({
   );
 }
 
-/** Ma page qui monte, et le fil des pages qui se remplit dessous */
-function Climb({
-  total,
-  unit,
-  climb,
-}: {
-  total: number;
-  unit: "pages" | "%";
-  climb: SharedValue<number>;
-}) {
-  const [n, setN] = useState(0);
-  useAnimatedReaction(
-    () => Math.round(climb.value * total),
-    (v, prev) => {
-      if (v === prev) return;
-      runOnJS(setN)(v);
-      // Un petit tic tous les dixièmes du livre
-      if (
-        prev !== null &&
-        Math.floor((v / total) * 10) !== Math.floor((prev / total) * 10)
-      )
-        runOnJS(buzz)();
-    },
-  );
-  const shown = useAnimatedStyle(() => ({
-    opacity: interpolate(climb.value, [0, 0.04], [0, 1], "clamp"),
-  }));
-  const filled = useAnimatedStyle(() => ({ width: `${climb.value * 100}%` }));
-  const pearl = useAnimatedStyle(() => ({ left: `${climb.value * 100}%` }));
-  const size = 96;
-  return (
-    <Animated.View style={[styles.climb, shown]}>
-      <View style={styles.figure}>
-        {unit === "pages" && (
-          <GhostWord
-            word="p."
-            size={size * 0.5}
-            color={CREAM}
-            style={{ left: -size * 0.42, top: size * 0.22 }}
-          />
-        )}
-        <Text
-          style={[
-            styles.figureText,
-            { fontSize: size, lineHeight: size * 1.08 },
-          ]}
-        >
-          {n}
-          {unit === "%" && (
-            <Text style={{ fontFamily: fonts.accent, fontSize: size * 0.6 }}>
-              %
-            </Text>
-          )}
-        </Text>
-      </View>
-      {unit === "pages" && <Text style={styles.of}>sur {total}</Text>}
-      <View style={styles.thread}>
-        <Dots color="rgba(255,246,236,0.32)" />
-        <Animated.View style={[styles.threadFill, filled]}>
-          <Dots color={CREAM} />
-        </Animated.View>
-        <Animated.View style={[styles.pearl, pearl]}>
-          <LinearGradient
-            colors={[lowki.butter.light, lowki.butter.dark]}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
-      </View>
-    </Animated.View>
-  );
-}
-
-const THREAD = 232;
-function Dots({ color }: { color: string }) {
-  return (
-    <View style={[styles.dots, { width: THREAD }]}>
-      {Array.from({ length: 30 }, (_, i) => (
-        <View key={i} style={[styles.dot, { backgroundColor: color }]} />
-      ))}
-    </View>
-  );
-}
-
 export default function BookIntro({ data }: { data: BookWrapped }) {
   const reduced = useReducedMotion();
   const cover = sharp(data.cover);
   const flip = useSharedValue(reduced ? PAGES : 0);
   const shut = useSharedValue(reduced ? 1 : 0);
-  const climb = useSharedValue(reduced ? 1 : 0);
   /** Le livre fermé qui pivote : 0 de face, négatif = la tranche des pages se montre */
   const ry = useSharedValue(reduced ? -26 : 0);
   const zoom = useSharedValue(reduced ? 1 : 0);
@@ -566,13 +480,7 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
         easing: Easing.out(Easing.cubic),
       }),
     );
-    climb.value = withDelay(
-      T.climb,
-      withTiming(1, {
-        duration: T.climbFor,
-        easing: Easing.inOut(Easing.cubic),
-      }),
-    );
+
     const timers = [
       setTimeout(() => feel("fermer"), T.shut + T.shutFor - 40),
       setTimeout(() => {
@@ -581,7 +489,7 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
       }, T.stamp),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [reduced, flip, shut, climb, ry, zoom]);
+  }, [reduced, flip, shut, ry, zoom]);
 
   // Un frôlement par feuille tournée
   useAnimatedReaction(
@@ -606,19 +514,10 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
       { perspective: 1000 },
       { rotateX: `${interpolate(shut.value, [0, 1], [22, 0])}deg` },
       { translateX: (-W / 2) * shut.value },
-      { translateY: interpolate(climb.value, [0, 0.25], [30, 0], "clamp") },
     ],
   }));
 
   // Le livre fermé suit la même montée, sans être agrandi
-  const lift = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateY:
-          interpolate(climb.value, [0, 0.25], [30, 0], "clamp") * FINAL,
-      },
-    ],
-  }));
 
   // À la fermeture, le livre à plat laisse la place au livre en volume
   const closed = useDerivedValue(() => (shut.value >= 0.999 ? 1 : 0));
@@ -661,10 +560,7 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
               </Leaf>
             </Animated.View>
           </Animated.View>
-          <Animated.View
-            style={[StyleSheet.absoluteFill, lift]}
-            pointerEvents="none"
-          >
+          <Animated.View style={StyleSheet.absoluteFill} pointerEvents="none">
             <Solid
               data={{ ...data, cover }}
               ry={ry}
@@ -672,21 +568,22 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
               shown={closed}
             />
             {stamped && (
-              <InkStamp
-                label="Terminé"
-                delay={0}
-                entering={slam(0)}
-                angle={-12}
-                big
-                color={CREAM}
-                style={styles.stamp}
-              />
+              <View style={styles.stampSpot}>
+                <InkStamp
+                  label="Terminé"
+                  delay={0}
+                  entering={slam(0)}
+                  angle={-12}
+                  big
+                  color={CREAM}
+                  style={styles.stamp}
+                />
+              </View>
             )}
           </Animated.View>
         </View>
-        <Climb total={data.total} unit={data.unit} climb={climb} />
       </View>
-      {stamped && <Confetti x={196} y={330} />}
+      {stamped && <Confetti x={196} y={430} />}
     </View>
   );
 }
@@ -699,13 +596,11 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingTop: 80,
-    gap: 44,
+    paddingTop: 40,
   },
   book: {
     width: W * 2,
     height: H,
-    marginBottom: 46,
   },
   // Toutes les feuilles vivent à droite de la reliure et pivotent sur elle
   leaf: {
@@ -815,59 +710,14 @@ const styles = StyleSheet.create({
     color: CREAM,
   },
   // Par-dessus la couverture, débordant à droite
+  // Au centre du livre, en gros
+  stampSpot: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+    transform: [{ scale: 1.6 }],
+  },
   stamp: {
-    left: W * 0.86,
-    top: H * 0.62,
-    zIndex: 2000,
-  },
-  climb: {
-    alignItems: "center",
-  },
-  figure: {
-    flexDirection: "row",
-  },
-  figureText: {
-    fontFamily: fonts.displayHero,
-    letterSpacing: -4,
-    color: CREAM,
-  },
-  of: {
-    marginTop: -6,
-    fontFamily: fonts.bodySemiBold,
-    fontSize: 15,
-    color: "rgba(255,246,236,0.75)",
-  },
-  thread: {
-    marginTop: 22,
-    width: THREAD,
-    height: 14,
-    justifyContent: "center",
-  },
-  threadFill: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    overflow: "hidden",
-    justifyContent: "center",
-  },
-  dots: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  dot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-  },
-  pearl: {
-    position: "absolute",
-    top: 0,
-    width: 14,
-    height: 14,
-    marginLeft: -7,
-    borderRadius: 7,
-    overflow: "hidden",
+    position: "relative",
   },
 });
