@@ -80,6 +80,8 @@ interface Slide {
   dark: boolean;
   /** Durée avant la suivante ; absente = on attend un geste (noter, partager) */
   dur?: number;
+  /** La barre attend que la carte soit dévoilée pour se remplir */
+  afterReveal?: boolean;
 }
 
 /** Le temps de chaque diapo qui passe seule (Lea, 2026-12-04 : 5 s) */
@@ -119,6 +121,8 @@ function slidesOf(data: BookWrapped): Slide[] {
     const look = CARD_LOOKS[key];
     list.push({
       id: "profil",
+      dur: SLIDE_DUR,
+      afterReveal: true,
       bg: STAGES[key],
       // Une carte foncée s'éclaire de son motif (la lune, le cadran), une claire de sa couleur
       aura: [lum(look.body[0]) < 0.45 ? look.motifColor : look.body[0], look.spine[2] ?? look.spine[1]],
@@ -304,11 +308,17 @@ export default function WrappedScreen() {
     [slides.length],
   );
 
+  // La carte du profil dévoilée : sa barre peut partir
+  const [revealed, setRevealed] = useState(false);
+  const reveal = useCallback(() => setRevealed(true), []);
+  useEffect(() => setRevealed(false), [index, variant]);
+
   // La diapo avance seule à la fin de sa barre
   useEffect(() => {
     if (!slide) return;
     cancelAnimation(progress);
     progress.value = 0;
+    if (slide.afterReveal && !revealed) return;
     // Les diapos qui attendent un geste (carte, note, partage) : barre pleine
     if (!slide.dur) {
       progress.value = 1;
@@ -321,7 +331,7 @@ export default function WrappedScreen() {
         if (done) runOnJS(go)(index + 1);
       },
     );
-  }, [index, slide, go, progress]);
+  }, [index, slide, go, progress, revealed]);
 
   const close = () => {
     feel("fermer");
@@ -369,7 +379,8 @@ export default function WrappedScreen() {
   }
 
   const fg = slide.dark ? CREAM : INK;
-  const tappable = !!slide.dur;
+  // La carte du profil gère ses touchers elle-même (ouvrir, retourner, pencher)
+  const tappable = !!slide.dur && !slide.afterReveal;
   const toggle = demo ? demoToggle(slide.id, demoState) : null;
 
   return (
@@ -428,7 +439,12 @@ export default function WrappedScreen() {
           {slide.id === "carnet" && <NotesSlide data={data} />}
           {slide.id === "groupe" && <GroupSlide data={data} />}
           {slide.id === "profil" && (
-            <ProfileSlide data={data} onNext={() => go(index + 1)} />
+            <ProfileSlide
+              data={data}
+              onNext={() => go(index + 1)}
+              onPrev={() => go(index - 1)}
+              onRevealed={reveal}
+            />
           )}
           {slide.id === "note" && (
             <RateSlide

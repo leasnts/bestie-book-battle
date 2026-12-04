@@ -54,8 +54,8 @@ function Frame({
   bottom?: number;
 }) {
   return (
-    <View style={[styles.frame, { paddingBottom: bottom }]}>
-      <View style={styles.titleSpot}>
+    <View style={[styles.frame, { paddingBottom: bottom }]} pointerEvents="box-none">
+      <View style={styles.titleSpot} pointerEvents="none">
         {title !== null && (
           <Animated.Text entering={rise(titleDelay)} style={[styles.kicker, { color }]}>
             {title}
@@ -63,10 +63,15 @@ function Frame({
         )}
       </View>
       {/* Le reste se répartit sur toute la hauteur : ça respire */}
-      <View style={styles.frameBody}>{children}</View>
+      <View style={styles.frameBody} pointerEvents="box-none">
+        {children}
+      </View>
     </View>
   );
 }
+
+/** Après l'ouverture : le temps que la carte se retourne et se pose */
+const REVEALED = 1100;
 
 /** Le chiffre géant, son mot fantôme collé dessous */
 function Figure({ value, word, color, delay = 0 }: { value: number; word: string; color: string; delay?: number }) {
@@ -419,24 +424,43 @@ export function GroupSlide({ data }: { data: BookWrapped }) {
 }
 
 // ─── Sur ce livre, t'étais… ─────────────────────────────────────────────────
-export function ProfileSlide({ data, onNext }: { data: BookWrapped; onNext: () => void }) {
+export function ProfileSlide({
+  data,
+  onNext,
+  onPrev,
+  onRevealed,
+}: {
+  data: BookWrapped;
+  onNext: () => void;
+  onPrev: () => void;
+  /** La carte est retournée : la barre du haut peut se remplir */
+  onRevealed: () => void;
+}) {
   const [open, setOpen] = useState(false);
-  const [done, setDone] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   useEffect(() => {
     if (!open) return;
-    const t = setTimeout(() => setDone(true), FLIP_AFTER_OPEN + 3200);
+    const t = setTimeout(() => {
+      setRevealed(true);
+      onRevealed();
+    }, FLIP_AFTER_OPEN + REVEALED);
     return () => clearTimeout(t);
-  }, [open]);
+  }, [open, onRevealed]);
   return (
-    // Pas de titre : la pochette, puis la carte, parlent d'elles-mêmes
-    <Frame title={null} color={CREAM} bottom={0}>
-      {/* La carte retournée, le tampon posé : un toucher à côté passe à la suite,
-          un toucher sur la carte la retourne */}
-      {done && <Pressable style={StyleSheet.absoluteFill} onPress={onNext} accessibilityLabel="Diapo suivante" />}
-      <View style={styles.cardPlace}>
-        <CardPack data={data} onOpen={() => setOpen(true)} />
+    <View style={styles.fill} pointerEvents="box-none">
+      {/* Comme les autres diapos : à gauche la précédente, ailleurs la suivante
+          (une fois la carte dévoilée). La carte, par-dessus, garde ses gestes. */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        <Pressable style={styles.zoneLeft} onPress={onPrev} accessibilityLabel="Diapo précédente" />
+        {revealed && <Pressable style={styles.zoneRight} onPress={onNext} accessibilityLabel="Diapo suivante" />}
       </View>
-    </Frame>
+      {/* Pas de titre : la pochette, puis la carte, parlent d'elles-mêmes */}
+      <Frame title={null} color={CREAM} bottom={0}>
+        <View style={styles.cardPlace} pointerEvents="box-none">
+          <CardPack data={data} onOpen={() => setOpen(true)} />
+        </View>
+      </Frame>
+    </View>
   );
 }
 
@@ -752,6 +776,20 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: CREAM,
     fontVariant: ['tabular-nums'],
+  },
+  zoneLeft: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: '30%',
+  },
+  zoneRight: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: '70%',
   },
   cardPlace: {
     alignItems: 'center',
