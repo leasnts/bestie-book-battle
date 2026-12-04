@@ -487,8 +487,11 @@ export default function HomeScreen() {
     [leaderboardParticipants, myUserId],
   );
 
-  // Seul dans le livre : pas de classement, le carnet prend toute la largeur
-  const alone = participantsMatchChallenge && participants.length === 1;
+  // Seul dans le livre : pas de classement, le carnet prend toute la largeur.
+  // Avant que les participants du livre n'arrivent, la lecture sait déjà
+  // combien elle en compte : le classement n'apparaît pas pour disparaître.
+  const readerCount = participantsMatchChallenge ? participants.length : (activeChallenge?.participant_count ?? 0);
+  const alone = readerCount <= 1;
 
   // ===== La piste du livre =====
   const myPercent = leaderboardParticipants.find((p) => p.id === myUserId)?.percentage ?? 0;

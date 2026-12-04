@@ -30,6 +30,7 @@ import {
   type AnnotationWithAuthor,
 } from '../services/supabase/annotations';
 import type { Annotation, AnnotationInsert, AnnotationUpdate } from '../types/supabase';
+import { useProjectStore } from './projectStore';
 
 /** Un vocal tout juste enregistré sur le téléphone, pas encore envoyé */
 export interface VoiceClip {
@@ -69,6 +70,8 @@ interface AnnotationStore {
   revealedPages: PageRange | null;
   /** Le livre actuellement chargé, pour ne pas mélanger deux carnets */
   challengeId: string | null;
+  /** Le carnet de chaque livre déjà ouvert : changer de livre l'affiche sans attendre */
+  byChallenge: Record<string, { notes: AnnotationWithAuthor[]; ahead: AnnotationAhead[] }>;
   isLoading: boolean;
   error: string | null;
 
@@ -104,6 +107,7 @@ export const useAnnotationStore = create<AnnotationStore>((set, get) => ({
   revealedAt: null,
   revealedPages: null,
   challengeId: null,
+  byChallenge: {},
   isLoading: false,
   error: null,
 
@@ -118,6 +122,10 @@ export const useAnnotationStore = create<AnnotationStore>((set, get) => ({
         userId ? getReadAnnotationIds(userId) : Promise.resolve<string[]>([]),
       ]);
       set((state) => {
+        const byChallenge = { ...state.byChallenge, [challengeId]: { notes, ahead } };
+        // Le livre a changé pendant la requête : on range, sans afficher
+        const activeId = useProjectStore.getState().activeChallenge?.id;
+        if (activeId && activeId !== challengeId) return { byChallenge, readIds, isLoading: false };
         // Un autre livre : ses post-it n'ont rien à faire ici. Même livre : on
         // ne garde que ceux qui sont encore lisibles (page enregistrée en arrière).
         const revealedIds =
@@ -125,7 +133,7 @@ export const useAnnotationStore = create<AnnotationStore>((set, get) => ({
             ? state.revealedIds.filter((id) => notes.some((note) => note.id === id))
             : [];
         const revealedPages = revealedIds.length > 0 ? state.revealedPages : null;
-        return { notes, ahead, readIds, revealedIds, revealedPages, challengeId, isLoading: false };
+        return { notes, ahead, readIds, revealedIds, revealedPages, challengeId, byChallenge, isLoading: false };
       });
     } catch (error: any) {
       console.error('[Carnet] chargement impossible', error);
@@ -293,6 +301,29 @@ export const useAnnotationStore = create<AnnotationStore>((set, get) => ({
       revealedAt: null,
       revealedPages: null,
       challengeId: null,
+      byChallenge: {},
       error: null,
     }),
 }));
+
+// Ce qui change dans le carnet affiché (note ajoutée, réaction) reste rangé avec son livre
+useAnnotationStore.subscribe((state, prev) => {
+  const { challengeId, notes, ahead } = state;
+  if (!challengeId || challengeId !== prev.challengeId) return;
+  if (notes === prev.notes && ahead === prev.ahead) return;
+  useAnnotationStore.setState({ byChallenge: { ...state.byChallenge, [challengeId]: { notes, ahead } } });
+});
+
+// Changer de livre : son carnet connu tout de suite, jamais celui du livre d'avant
+useProjectStore.subscribe((state, prev) => {
+  const id = state.activeChallenge?.id;
+  if (!id || id === prev.activeChallenge?.id) return;
+  useAnnotationStore.setState((notes) => ({
+    challengeId: id,
+    notes: notes.byChallenge[id]?.notes ?? [],
+    ahead: notes.byChallenge[id]?.ahead ?? [],
+    revealedIds: [],
+    revealedAt: null,
+    revealedPages: null,
+  }));
+});

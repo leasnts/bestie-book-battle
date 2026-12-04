@@ -266,35 +266,18 @@ export const useProjectStore = create<ProjectStore>()(
         return;
       }
 
-      // Auto-sélectionner le challenge actif :
-      // Priorité au dernier challenge où l'utilisateur a ajouté des progrès,
-      // sinon le plus récemment mis à jour (updated_at desc)
+      // Le livre de l'accueil :
+      // 1. celui qu'on regardait, s'il existe encore (choisi dans la bibliothèque,
+      //    il ne doit pas sauter quand l'app revient au premier plan) ;
+      // 2. sinon le dernier où j'ai enregistré une page ;
+      // 3. sinon le plus récemment mis à jour.
       const { lastProgressChallengeId } = get();
-      let newActive = cachedActive;
-
-      if (freshChallenges.length > 0) {
-        // Préférer le dernier challenge où l'utilisateur a ajouté des progrès
-        const lastProgressChallenge = lastProgressChallengeId
-          ? freshChallenges.find(c => c.id === lastProgressChallengeId)
-          : null;
-
-        if (lastProgressChallenge) {
-          newActive = lastProgressChallenge;
-        } else {
-          const activeStillExists = cachedActive && freshChallenges.some(c => c.id === cachedActive.id);
-          if (activeStillExists) {
-            // Mettre à jour le challenge actif avec les données fraîches (deadline, etc.)
-            newActive = freshChallenges.find(c => c.id === cachedActive!.id) || cachedActive;
-          } else {
-            const sorted = [...freshChallenges].sort(
-              (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
-            );
-            newActive = sorted[0];
-          }
-        }
-      } else {
-        newActive = null;
-      }
+      const byId = (id: string | null | undefined) => (id ? freshChallenges.find((c) => c.id === id) : undefined);
+      const newActive =
+        byId(cachedActive?.id) ??
+        byId(lastProgressChallengeId) ??
+        [...freshChallenges].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())[0] ??
+        null;
 
       set({ challenges: freshChallenges, activeChallenge: newActive, challengesLoading: false, challengesLoaded: true });
     } catch (error: any) {

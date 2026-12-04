@@ -39,7 +39,13 @@ import { useProjectStore } from './projectStore';
 interface ProgressStore {
   // État
   progressList: UserProgress[]; // Liste des progressions du challenge actuel
-  participants: ParticipantWithProgress[]; // Participants avec classement
+  participants: ParticipantWithProgress[]; // Participants avec classement, livre affiché
+  /**
+   * Les participants de chaque livre déjà vu : changer de livre les affiche
+   * tout de suite (puis la requête les rafraîchit), au lieu de garder un
+   * instant ceux du livre précédent.
+   */
+  byChallenge: Record<string, ParticipantWithProgress[]>;
   currentUserProgress: UserProgress | null; // Progression de l'utilisateur actuel
   history: ProgressHistory[]; // Historique de lecture
   isLoading: boolean;
@@ -78,6 +84,9 @@ interface ProgressStore {
   subscribeToHistory: (challengeId: string) => () => void;
   unsubscribeAll: () => void;
 
+  /** Affiche tout de suite ce qu'on sait du livre (appelé au changement de livre) */
+  showChallenge: (challengeId: string) => void;
+
   // Actions - Helpers
   getUserProgressById: (userId: string) => UserProgress | undefined;
   clearProgress: () => void;
@@ -95,11 +104,17 @@ export const useProgressStore = create<ProgressStore>()(
   // ===== État initial =====
   progressList: [],
   participants: [],
+  byChallenge: {},
   currentUserProgress: null,
   history: [],
   isLoading: false,
   error: null,
   _hasHydrated: false,
+
+  showChallenge: (challengeId) => {
+    const participants = get().byChallenge[challengeId] ?? [];
+    set({ participants, progressList: participants.map((p) => p.progress) });
+  },
 
   // ===== Action : Charger les progressions d'un challenge =====
   /**
@@ -112,17 +127,9 @@ export const useProgressStore = create<ProgressStore>()(
   loadChallengeProgress: async (challengeId) => {
     set({ isLoading: true, error: null });
     try {
-      // Charger les participants avec leurs progressions et classement
       const participants = await getChallengeParticipants(challengeId);
-
-      // Extraire la liste des progressions
-      const progressList = participants.map((p) => p.progress);
-
-      set({
-        progressList,
-        participants,
-        isLoading: false,
-      });
+      putParticipants(challengeId, participants);
+      set({ isLoading: false });
     } catch (error: any) {
       console.error('Load challenge progress error:', error);
       set({ error: error.message, isLoading: false });
@@ -250,8 +257,7 @@ export const useProgressStore = create<ProgressStore>()(
       }));
 
       // Recharger les participants pour mettre à jour le classement
-      const participants = await getChallengeParticipants(challengeId);
-      set({ participants });
+      putParticipants(challengeId, await getChallengeParticipants(challengeId));
 
       return updatedProgress;
     } catch (error: any) {
@@ -281,8 +287,7 @@ export const useProgressStore = create<ProgressStore>()(
 
       // Recharger les participants : les pages changent le classement
       if (edition.totalPages !== undefined) {
-        const participants = await getChallengeParticipants(challengeId);
-        set({ participants });
+        putParticipants(challengeId, await getChallengeParticipants(challengeId));
       }
 
       return updatedProgress;
@@ -325,8 +330,7 @@ export const useProgressStore = create<ProgressStore>()(
 
           // Recharger les participants pour mettre à jour le classement
           try {
-            const participants = await getChallengeParticipants(challengeId);
-            set({ participants });
+            putParticipants(challengeId, await getChallengeParticipants(challengeId));
           } catch (error) {
             console.error('Failed to reload participants:', error);
           }
@@ -400,6 +404,7 @@ export const useProgressStore = create<ProgressStore>()(
     set({
       progressList: [],
       participants: [],
+      byChallenge: {},
       currentUserProgress: null,
       history: [],
       error: null,
@@ -424,6 +429,7 @@ export const useProgressStore = create<ProgressStore>()(
     partialize: (state) => ({
       progressList: state.progressList,
       participants: state.participants,
+      byChallenge: state.byChallenge,
       currentUserProgress: state.currentUserProgress,
     }),
     onRehydrateStorage: () => {
@@ -434,3 +440,23 @@ export const useProgressStore = create<ProgressStore>()(
   }
   )
 );
+
+/**
+ * Range les participants d'un livre. Ils ne s'affichent que si ce livre est
+ * toujours celui de l'accueil : une réponse lente d'un livre quitté entre-temps
+ * n'écrase plus celui qu'on regarde.
+ */
+function putParticipants(challengeId: string, participants: ParticipantWithProgress[]) {
+  const activeId = useProjectStore.getState().activeChallenge?.id;
+  useProgressStore.setState((state) => {
+    const byChallenge = { ...state.byChallenge, [challengeId]: participants };
+    if (activeId && activeId !== challengeId) return { byChallenge };
+    return { byChallenge, participants, progressList: participants.map((p) => p.progress) };
+  });
+}
+
+// Changer de livre : ses participants connus s'affichent dans le même rendu
+useProjectStore.subscribe((state, prev) => {
+  const id = state.activeChallenge?.id;
+  if (id && id !== prev.activeChallenge?.id) useProgressStore.getState().showChallenge(id);
+});

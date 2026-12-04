@@ -401,28 +401,23 @@ export async function getChallengeParticipants(
   challengeId: string
 ): Promise<ParticipantWithProgress[]> {
   try {
-    // Récupérer le challenge pour connaître le nombre total de pages
-    const challenge = await getChallengeById(challengeId);
-    if (!challenge) throw new Error('Challenge non trouvé');
-
-    // Récupérer les progressions avec les infos utilisateur.
-    // On interroge directement user_progress (qui a des FK vers users et challenges)
-    // au lieu de passer par challenge_participants (qui n'a pas de FK vers user_progress).
-    // Chaque participant a une entrée user_progress créée automatiquement par le trigger
-    // create_initial_progress() quand il rejoint le challenge.
-    const { data, error } = await supabase
-      .from('user_progress')
-      .select(`
-        *,
-        users!inner(*)
-      `)
-      .eq('challenge_id', challengeId);
+    // Deux requêtes en parallèle (une seule attente) : les progressions avec le
+    // profil de chacun, et qui est encore dans la lecture. Quitter une lecture
+    // laisse sa progression en base : sans ce filtre, on resterait au classement.
+    const [{ data, error }, { data: members, error: membersError }] = await Promise.all([
+      supabase.from('user_progress').select('*, users!inner(*)').eq('challenge_id', challengeId),
+      supabase.from('challenge_participants').select('user_id').eq('challenge_id', challengeId),
+    ]);
+    if (membersError) throw membersError;
+    const stillIn = new Set((members ?? []).map((m) => m.user_id));
 
     if (error) throw error;
     if (!data || data.length === 0) return [];
 
     // Transformer les données et calculer les classements
-    const participants: ParticipantWithProgress[] = data.map((item: any) => ({
+    const participants: ParticipantWithProgress[] = data
+      .filter((item: any) => stillIn.has(item.user_id))
+      .map((item: any) => ({
       user: item.users,
       progress: {
         id: item.id,
