@@ -449,7 +449,21 @@ async function handleAuthChange(
  * effacé. Puis on oublie la session sur ce téléphone.
  */
 export async function deleteUserAccount(): Promise<void> {
-  const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
+  // Compte Apple : Apple redonne un code d'autorisation (Face ID), que le
+  // serveur échange pour révoquer le lien avec chapi (App Store 5.1.1(v)).
+  // Annuler la feuille Apple annule la suppression : rien n'est effacé.
+  let appleAuthorizationCode: string | null = null;
+  const { data: session } = await supabase.auth.getUser();
+  const isApple = (session.user?.identities ?? []).some((identity) => identity.provider === 'apple');
+  if (isApple && (await isAppleAuthAvailable())) {
+    const credential = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+    appleAuthorizationCode = credential.authorizationCode;
+  }
+
+  const { error } = await supabase.functions.invoke('delete-account', {
+    method: 'POST',
+    body: { appleAuthorizationCode },
+  });
   if (error) {
     console.error('Erreur lors de la suppression du compte :', error);
     throw error;
