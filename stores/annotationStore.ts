@@ -29,6 +29,7 @@ import {
   type AnnotationAhead,
   type AnnotationWithAuthor,
 } from '../services/supabase/annotations';
+import { blockUser, reportNote, type ReportReason } from '../services/supabase/moderation';
 import type { Annotation, AnnotationInsert, AnnotationUpdate } from '../types/supabase';
 import { useProjectStore } from './projectStore';
 
@@ -96,6 +97,10 @@ interface AnnotationStore {
   /** Ajoute ou retire ma réaction, selon qu'elle existe déjà */
   toggleReaction: (annotationId: string, userId: string, emoji: string) => Promise<void>;
   markRead: (annotationId: string, userId: string) => Promise<void>;
+  /** Je signale une note : elle disparaît de mon carnet */
+  report: (annotationId: string, reason: ReportReason) => Promise<void>;
+  /** Je bloque quelqu'un : toutes ses notes disparaissent de mon carnet */
+  block: (userId: string) => Promise<void>;
   reset: () => void;
 }
 
@@ -290,6 +295,26 @@ export const useAnnotationStore = create<AnnotationStore>((set, get) => ({
     } catch (error) {
       console.warn('[Carnet] impossible de marquer comme lue', error);
     }
+  },
+
+  report: async (annotationId, reason) => {
+    await reportNote(annotationId, reason);
+    set((state) => ({
+      notes: state.notes.filter((note) => note.id !== annotationId),
+      revealedIds: state.revealedIds.filter((id) => id !== annotationId),
+    }));
+  },
+
+  block: async (userId) => {
+    await blockUser(userId);
+    set((state) => {
+      const hidden = new Set(state.notes.filter((note) => note.user_id === userId).map((note) => note.id));
+      return {
+        notes: state.notes.filter((note) => !hidden.has(note.id)),
+        ahead: state.ahead.filter((note) => note.user_id !== userId),
+        revealedIds: state.revealedIds.filter((id) => !hidden.has(id)),
+      };
+    });
   },
 
   reset: () =>
