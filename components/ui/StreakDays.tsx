@@ -80,10 +80,12 @@ interface DaysRowProps {
   dropping?: string[];
   /** Ces jours attendent un marque-page (/streak-save) : le marque-page en filigrane, à sa place */
   awaiting?: string[];
+  /** Toutes les flammes allumées, même celles des séries d'avant (le récap d'un livre) */
+  lit?: boolean;
 }
 
 /** Une rangée de jours, avec le ruban sous chaque série qui s'y suit */
-export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaiting }: DaysRowProps) {
+export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaiting, lit }: DaysRowProps) {
   // Un jour compte dans la série s'il est lu ou gardé
   const kept = (d: string | null) => !!d && (read.has(d) || saved.has(d));
   // Le début de la série en cours (vivante tant qu'hier compte) : seule sa flamme brûle
@@ -119,7 +121,7 @@ export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaitin
             // Le premier jour d'une série (même d'un seul jour) : la veille ne compte pas
             runStart={kept(day) && !kept(addDays(day, -1))}
             // Une série d'avant : sa flamme s'est éteinte
-            past={day !== current}
+            past={!lit && day !== current}
           />
         ) : (
           <View key={`empty-${c}`} style={{ width: cellWidth }} />

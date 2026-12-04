@@ -46,6 +46,8 @@ export interface BookWrapped {
   stats: WrappedStats | null;
   notes: { count: number; top: WrappedNote | null };
   mates: WrappedMate[];
+  /** Moi, à 100 % : en tête de la progression du groupe */
+  me: WrappedMate | null;
   rating: BookRating | null;
   /** Mes livres finis cette année, celui-ci compris */
   booksThisYear: number;
@@ -112,6 +114,9 @@ export function useBookWrapped(challengeId: string | undefined) {
             percent: Math.round(p.percentage),
           }));
 
+        const meRow = participants.find((p) => p.user.id === userId)?.user;
+        const me = meRow ? { id: meRow.id, name: meRow.first_name ?? '', photo: meRow.profile_photo_url ?? null, percent: 100 } : null;
+
         if (!alive) return;
         setData({
           book,
@@ -134,6 +139,7 @@ export function useBookWrapped(challengeId: string | undefined) {
                 : null,
           },
           mates,
+          me,
           rating,
           booksThisYear: booksThisYear(challengeId, stats ? stats.lastDay.getFullYear() : new Date().getFullYear()),
         });

@@ -18,7 +18,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { RefreshCw, X } from "lucide-react-native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import Animated, {
   FadeIn,
   useAnimatedStyle,
@@ -71,6 +72,8 @@ interface Slide {
   bg: readonly [string, string];
   /** L'aquarelle de l'onboarding par-dessus le dégradé */
   wash?: boolean;
+  /** Des halos aux couleurs de la carte, derrière elle */
+  aura?: readonly [string, string];
   dark: boolean;
   /** Durée avant la suivante ; absente = on attend un geste (noter, partager) */
   dur?: number;
@@ -82,7 +85,7 @@ function slidesOf(data: BookWrapped): Slide[] {
     { id: "fin", bg: BG.red, wash: true, dark: true, dur: INTRO_DURATION },
   ];
   if (data.stats) {
-    list.push({ id: "jours", bg: BG.butter, dark: false, dur: 5000 });
+    list.push({ id: "jours", bg: BG.chocolate, dark: true, dur: 5000 });
     list.push({ id: "jour", bg: BG.red, dark: true, dur: 6000 });
   }
   if (data.notes.count > 0)
@@ -90,17 +93,60 @@ function slidesOf(data: BookWrapped): Slide[] {
   if (data.mates.length > 0)
     list.push({ id: "groupe", bg: BG.red, dark: true, dur: 5000 });
   if (data.stats) {
-    // Le fond prend l'autre couleur que la carte, pour qu'elle ressorte
-    const stage = CARD_LOOKS[data.stats.profile.key].stage;
+    // Le fond vient de la carte : ses couleurs, en très profond, et deux
+    // halos d'aquarelle des siennes derrière elle (Lea, 2026-12-04)
+    const look = CARD_LOOKS[data.stats.profile.key];
     list.push({
       id: "profil",
-      bg: stage === "red" ? BG.red : BG.chocolate,
+      bg: [mix(look.body[1], NIGHT, 0.62), mix(look.body[2], NIGHT, 0.82)],
+      // Une carte foncée s'éclaire de son motif (la lune, le cadran), une claire de sa couleur
+      aura: [lum(look.body[0]) < 0.45 ? look.motifColor : look.body[0], look.spine[2] ?? look.spine[1]],
       dark: true,
     });
   }
   list.push({ id: "note", bg: BG.butter, dark: false });
   list.push({ id: "partage", bg: BG.chocolate, dark: true });
   return list;
+}
+
+/** Le fond le plus profond : le chocolat presque noir */
+const NIGHT = "#1d0f0c";
+
+/** Mélange deux couleurs #rrggbb : `t` = la part de `b` */
+function mix(a: string, b: string, t: number) {
+  const ch = (c: string, i: number) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2]
+    .map((i) => Math.round(ch(a, i) * (1 - t) + ch(b, i) * t).toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/** La clarté d'une couleur #rrggbb, de 0 à 1 */
+function lum(hex: string) {
+  const ch = (i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+  return 0.2126 * ch(0) + 0.7152 * ch(1) + 0.0722 * ch(2);
+}
+
+/** Deux halos flous aux couleurs de la carte : l'un derrière elle, qui la décolle du fond, l'autre en bas */
+function Aura({ tints }: { tints: readonly [string, string] }) {
+  const { width, height } = useWindowDimensions();
+  return (
+    <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Defs>
+        <RadialGradient id="auraA" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={tints[0]} stopOpacity={0.4} />
+          <Stop offset="0.5" stopColor={tints[0]} stopOpacity={0.15} />
+          <Stop offset="1" stopColor={tints[0]} stopOpacity={0} />
+        </RadialGradient>
+        <RadialGradient id="auraB" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={tints[1]} stopOpacity={0.38} />
+          <Stop offset="0.5" stopColor={tints[1]} stopOpacity={0.13} />
+          <Stop offset="1" stopColor={tints[1]} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Circle cx={width * 0.42} cy={height * 0.42} r={width * 0.85} fill="url(#auraA)" />
+      <Circle cx={width * 0.95} cy={height * 0.82} r={width * 0.7} fill="url(#auraB)" />
+    </Svg>
+  );
 }
 
 /** La barre de progression d'une diapo : pleine, vide, ou qui se remplit */
@@ -302,6 +348,7 @@ export default function WrappedScreen() {
         style={StyleSheet.absoluteFill}
       >
         <LinearGradient colors={slide.bg} style={StyleSheet.absoluteFill} />
+        {slide.aura && <Aura tints={slide.aura} />}
         {slide.wash && (
           <Image
             source={WASH}

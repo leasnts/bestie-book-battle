@@ -13,41 +13,69 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, {
-  Easing,
-  FadeIn,
-  Keyframe,
-  useAnimatedProps,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from 'react-native-reanimated';
-import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
+import { Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeIn, Keyframe } from 'react-native-reanimated';
 import Button3D from '../Button3D';
-import { CoverImage } from '../ui/BookCover';
 import NoteSticker from '../ui/NoteSticker';
 import { InkStamp } from '../ui/Stamp';
 import { StitchBorder } from '../ui/Stitch';
-import { ACCENT_SCALE, accentHeadroom } from '../ui/AccentWord';
+import { AccentUnit } from '../ui/AccentWord';
+import { AVATAR_ROUND, PersonThread } from '../ui/LeaderboardSection';
+import { DaysRow, WEEKDAYS, WeekdayRow, addDays } from '../ui/StreakDays';
 import type { BookWrapped, WrappedMate } from '../../hooks/useBookWrapped';
-import { fonts, lowki, postIt, postItDeepOf } from '../../utils/constants';
+import { colors, fonts, lowki, postIt, postItDeepOf } from '../../utils/constants';
 import { dayName, dayRange, ratingLabel, startOfDay } from '../../utils/wrapped';
-import Confetti from './Confetti';
 import CardPack, { FLIP_AFTER_OPEN } from './CardPack';
 import RatingStars from './RatingStars';
 import { CREAM, CREAM_FILL, GhostWord, INK, slam, useCountUp, rise, appear, EASE } from './parts';
 
 /** Le bas de l'en-tête (barres, livre, croix), dans le repère des diapos */
 export const HEADER = 112;
+/** L'air entre l'en-tête et le titre de chaque diapo */
+const TITLE_TOP = 20;
+const AVATAR_SIZE = 32;
 
-function Accent({ children, size }: { children: string; size: number }) {
-  return <Text style={{ fontFamily: fonts.accent, fontSize: size * ACCENT_SCALE }}>{children}</Text>;
+/**
+ * Une diapo : son titre TOUJOURS à la même place, juste sous l'en-tête, pour
+ * que l'œil n'ait jamais à le chercher (Lea, 2026-12-04) ; le contenu dessous.
+ * `title` à null garde la place vide (la pochette fermée n'a pas de titre).
+ */
+function Frame({
+  title,
+  color,
+  titleDelay = 0,
+  children,
+  bottom = 40,
+}: {
+  title: string | null;
+  color: string;
+  titleDelay?: number;
+  children: React.ReactNode;
+  bottom?: number;
+}) {
+  return (
+    <View style={[styles.frame, { paddingBottom: bottom }]}>
+      <View style={styles.titleSpot}>
+        {title !== null && (
+          <Animated.Text entering={rise(titleDelay)} style={[styles.kicker, { color }]}>
+            {title}
+          </Animated.Text>
+        )}
+      </View>
+      {children}
+    </View>
+  );
 }
 
-/** Une diapo : son contenu centré entre l'en-tête et le bas */
-function Centered({ children, bottom = 40 }: { children: React.ReactNode; bottom?: number }) {
-  return <View style={[styles.centered, { paddingBottom: bottom }]}>{children}</View>;
+/** Le papier crème des cases d'info posées sur un fond foncé (le calendrier, le groupe) */
+function Paper({ children, style }: { children: React.ReactNode; style?: object }) {
+  return (
+    <View style={[styles.paper, style]}>
+      <LinearGradient colors={['#fffdf8', '#f3e9d8']} style={StyleSheet.absoluteFill} />
+      <StitchBorder radius={22} inset={7} />
+      {children}
+    </View>
+  );
 }
 
 /** Le chiffre géant, son mot fantôme collé dessous */
@@ -65,63 +93,61 @@ function Figure({ value, word, color, delay = 0 }: { value: number; word: string
   );
 }
 
-// ─── C'est fini ─────────────────────────────────────────────────────────────
-export function FinSlide({ data }: { data: BookWrapped }) {
+// ─── Lu en 12 jours ─────────────────────────────────────────────────────────
+/** YYYY-MM-DD d'un jour, à l'heure d'ici */
+const keyOf = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** 6 semaines au plus : au-delà, les dernières */
+const MAX_WEEKS = 6;
+const PAPER_PAD = 14;
+
+/**
+ * Le calendrier de la lecture, dans la langue de /streak (StreakDays) : les
+ * jours lus à la suite sur un ruban rouge, la flamme sur le premier jour de
+ * chaque série. Les semaines du lundi au dimanche ; hors de la lecture, vide.
+ */
+function ReadingCalendar({ data }: { data: BookWrapped }) {
+  const s = data.stats!;
+  const { width } = useWindowDimensions();
+  const cell = (width - 48 - PAPER_PAD * 2) / 7;
+  const first = keyOf(s.firstDay);
+  const last = keyOf(s.lastDay);
+  const read = new Set(s.daily.filter((d) => d.pages > 0).map((d) => keyOf(d.day)));
+  // Le lundi de la semaine du dernier jour, puis on remonte
+  const lastMonday = addDays(last, -((s.lastDay.getDay() + 6) % 7));
+  let monday = addDays(first, -((s.firstDay.getDay() + 6) % 7));
+  const earliest = addDays(lastMonday, -7 * (MAX_WEEKS - 1));
+  if (monday < earliest) monday = earliest;
+  const weeks: (string | null)[][] = [];
+  for (let m = monday; m <= lastMonday; m = addDays(m, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => addDays(m, i)).map((d) => (d >= first && d <= last ? d : null)));
+  }
   return (
-    <View style={styles.fill}>
-      <Centered>
-        <View style={styles.finCoverRow}>
-          {data.cover && (
-            <Animated.View entering={rise(150, 900)} style={styles.finCover}>
-              <CoverImage uri={data.cover} style={styles.finCoverImage} />
-              <InkStamp label="Lu" delay={1500} entering={slam(1500)} angle={-14} big color={CREAM} style={styles.finStamp} />
-            </Animated.View>
-          )}
-        </View>
-        <View style={styles.finWords}>
-          <Animated.Text entering={rise(800)} style={[styles.kicker, { color: lowki.butter.light }]}>
-            Bravo, t’as tout lu
-          </Animated.Text>
-          <Animated.Text entering={rise(950)} style={[styles.hero, accentHeadroom(56), { color: CREAM }]}>
-            C’est <Accent size={56}>fini</Accent>
-          </Animated.Text>
-          <Animated.Text entering={rise(1250)} style={[styles.sub, { color: CREAM }]}>
-            {data.unit === 'pages' ? `${data.total} pages,\nla dernière vient de tomber` : 'La dernière page\nvient de tomber'}
-          </Animated.Text>
-        </View>
-      </Centered>
-      <Confetti x={150} y={300} delay={600} />
-    </View>
+    <Animated.View entering={rise(900)}>
+      <Paper style={{ paddingHorizontal: PAPER_PAD, paddingVertical: 12 }}>
+        <WeekdayRow letters={WEEKDAYS} cellWidth={cell} />
+        {weeks.map((days, r) => (
+          <Animated.View key={r} entering={FadeIn.duration(500).delay(1100 + r * 110).easing(EASE)}>
+            <DaysRow days={days} cellWidth={cell} today={addDays(last, 1)} read={read} saved={new Set()} lit />
+          </Animated.View>
+        ))}
+      </Paper>
+    </Animated.View>
   );
 }
 
-// ─── Lu en 12 jours ─────────────────────────────────────────────────────────
 export function DaysSlide({ data }: { data: BookWrapped }) {
   const s = data.stats!;
   const off = s.days - s.readingDays;
   const pause = off === 0 ? 'sans un jour de pause' : off === 1 ? '1 seul jour sans' : `${off} jours sans`;
-  const cells = s.daily.slice(-35);
   return (
-    <Centered>
-      <Animated.Text entering={rise()} style={[styles.kicker, { color: INK }]}>
-        Lu en
-      </Animated.Text>
-      <Figure value={s.days} word={s.days > 1 ? 'jours' : 'jour'} color={INK} delay={300} />
-      <View style={styles.calendar}>
-        {cells.map((d, i) => (
-          <Animated.View key={i} entering={appear(900 + i * 35)} style={styles.calCell}>
-            <LinearGradient
-              colors={d.pages > 0 ? [lowki.red.light, lowki.red.dark] : ['rgba(72,43,36,0.12)', 'rgba(72,43,36,0.08)']}
-              style={StyleSheet.absoluteFill}
-            />
-            <Text style={[styles.calDay, { color: d.pages > 0 ? CREAM : 'rgba(72,43,36,0.5)' }]}>{d.day.getDate()}</Text>
-          </Animated.View>
-        ))}
-      </View>
-      <Animated.Text entering={rise(1300 + cells.length * 35)} style={[styles.sub, styles.after, { color: INK }]}>
+    <Frame title="Lu en" color={CREAM}>
+      <Figure value={s.days} word={s.days > 1 ? 'jours' : 'jour'} color={CREAM} delay={300} />
+      <ReadingCalendar data={data} />
+      <Animated.Text entering={rise(1700)} style={[styles.sub, styles.after, { color: CREAM }]}>
         {`${dayRange(s.firstDay, s.lastDay)},\n${pause}`}
       </Animated.Text>
-    </Centered>
+    </Frame>
   );
 }
 
@@ -147,10 +173,7 @@ export function BigDaySlide({ data }: { data: BookWrapped }) {
   const max = Math.max(...week.map((d) => d.pages), 1);
   const unit = data.unit === 'pages' ? 'pages' : '%';
   return (
-    <Centered>
-      <Animated.Text entering={rise()} style={[styles.kicker, { color: CREAM }]}>
-        Ton plus gros jour
-      </Animated.Text>
+    <Frame title="Ton plus gros jour" color={CREAM}>
       <View style={styles.dayStamp}>
         <InkStamp label={dayName(s.bigDay.day)} delay={500} entering={slam(500)} angle={-5} big color={CREAM} style={styles.inFlow} />
       </View>
@@ -176,7 +199,7 @@ export function BigDaySlide({ data }: { data: BookWrapped }) {
           );
         })}
       </View>
-    </Centered>
+    </Frame>
   );
 }
 
@@ -198,31 +221,36 @@ export function NotesSlide({ data }: { data: BookWrapped }) {
   const deep = top ? postItDeepOf(top.color) : null;
   const emojis = top?.emojis.slice(0, 5) ?? [];
   const more = (top?.emojis.length ?? 0) - emojis.length;
+  // La note se lit en entier : l'autocollant grandit avec elle, le texte
+  // rapetisse un peu quand elle est longue
+  const [height, setHeight] = useState(STICKER.height);
+  const length = top?.text.length ?? 0;
+  const textSize = length > 260 ? styles.stickerTextLong : length > 130 ? styles.stickerTextMid : null;
   return (
-    <Centered>
-      <Animated.Text entering={rise()} style={[styles.kicker, { color: CREAM }]}>
-        Ton carnet
-      </Animated.Text>
+    <Frame title="Ton carnet" color={CREAM}>
       <Figure value={data.notes.count} word={data.notes.count > 1 ? 'notes' : 'note'} color={CREAM} delay={300} />
       {top ? (
-        <Animated.View entering={stickOn(1500)} style={styles.sticker}>
+        <Animated.View entering={stickOn(1500)} style={[styles.sticker, { height }]}>
           <View style={StyleSheet.absoluteFill}>
             <NoteSticker
               id="wrappedTop"
               color={top.color}
               width={STICKER.width}
-              height={STICKER.height}
+              height={height}
               maxBase={96}
               corner="bottom-right"
               watermark={top.category.toLowerCase().replace(/[’']/g, '')}
               watermarkInset={22}
             />
           </View>
-          <View style={styles.stickerBody}>
+          <View
+            style={[styles.stickerBody, emojis.length > 0 && styles.stickerBodyEmojis]}
+            onLayout={(e) => setHeight(Math.max(STICKER.height, Math.ceil(e.nativeEvent.layout.height)))}
+          >
             <Text style={[styles.stickerMeta, deep && { color: deep.page }]}>
               {[top.category, top.page !== null ? `p. ${top.page}` : null].filter(Boolean).join(' · ')}
             </Text>
-            <Text style={styles.stickerText} numberOfLines={4}>
+            <Text style={[styles.stickerText, textSize]}>
               {top.text}
             </Text>
           </View>
@@ -260,123 +288,61 @@ export function NotesSlide({ data }: { data: BookWrapped }) {
           ))}
         </View>
       )}
-    </Centered>
+    </Frame>
   );
 }
 
 // ─── Ton groupe est encore dedans ───────────────────────────────────────────
-function Avatar({ mate, size }: { mate: WrappedMate; size: number }) {
-  return (
-    <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
-      {mate.photo ? (
-        <Image source={{ uri: mate.photo }} style={StyleSheet.absoluteFill} contentFit="cover" />
-      ) : (
-        <>
-          <LinearGradient colors={[lowki.butter.light, lowki.butter.dark]} style={StyleSheet.absoluteFill} />
-          <Text style={[styles.avatarLetter, { fontSize: size * 0.42 }]}>{mate.name.slice(0, 1).toUpperCase()}</Text>
-        </>
-      )}
-    </View>
-  );
-}
+const DEFAULT_AVATAR = require('../../assets/images/profile_picture_default.png');
 
-const fillRight = (delay: number) =>
-  new Keyframe({ 0: { transform: [{ scaleX: 0 }] }, 100: { transform: [{ scaleX: 1 }], easing: EASE } })
-    .duration(900)
-    .delay(delay);
-
-function MateRow({ mate, i }: { mate: WrappedMate; i: number }) {
-  const pct = useCountUp(mate.percent, 900 + i * 180, 900);
+/**
+ * Une ligne de la case Progression de l'accueil (LeaderboardSection), à
+ * l'identique : [avatar] [prénom … %], et dessous le fil encré jusqu'au % de
+ * la personne, fini par un nœud. Moi en rouge.
+ */
+function MateLine({ mate, me, i }: { mate: WrappedMate; me: boolean; i: number }) {
+  const pct = useCountUp(mate.percent, 700 + i * 140, 900);
   return (
-    <View style={styles.mate}>
-      <Animated.View entering={appear(600 + i * 180)}>
-        <Avatar mate={mate} size={56} />
-      </Animated.View>
-      <Animated.View entering={rise(700 + i * 180)} style={styles.mateBody}>
+    <Animated.View entering={rise(500 + i * 140)} style={styles.mate} accessible accessibilityLabel={`${mate.name}, ${mate.percent} pour cent`}>
+      <Image
+        source={mate.photo ? { uri: mate.photo } : DEFAULT_AVATAR}
+        style={[styles.avatar, { borderRadius: AVATAR_SIZE * AVATAR_ROUND }]}
+        contentFit="cover"
+      />
+      <View style={styles.mateBody}>
         <View style={styles.mateRow}>
-          <Text style={styles.mateName} numberOfLines={1}>
-            {mate.name}
+          <Text style={[styles.mateName, me && styles.mateMe]} numberOfLines={1}>
+            {me ? 'Toi' : mate.name}
           </Text>
-          <Text style={styles.matePct}>{`${pct} %`}</Text>
+          <Text style={[styles.matePct, me && styles.mateMe]}>
+            {pct}
+            <AccentUnit size={13} color={me ? colors.accent : colors.textPrimary}>
+              %
+            </AccentUnit>
+          </Text>
         </View>
-        <View style={styles.track}>
-          <Animated.View entering={fillRight(900 + i * 180)} style={[styles.trackFill, { width: `${Math.max(4, mate.percent)}%` }]}>
-            <LinearGradient colors={CREAM_FILL} style={StyleSheet.absoluteFill} />
-          </Animated.View>
-        </View>
-      </Animated.View>
-    </View>
-  );
-}
-
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const RING = 196;
-const RING_W = 10;
-
-/** Une seule personne encore dedans : sa photo en grand, son avancée en anneau */
-function SoloMate({ mate }: { mate: WrappedMate }) {
-  const r = (RING - RING_W) / 2;
-  const length = 2 * Math.PI * r;
-  const p = useSharedValue(0);
-  useEffect(() => {
-    p.value = withDelay(1000, withTiming(mate.percent / 100, { duration: 1400, easing: EASE }));
-  }, [mate.percent, p]);
-  const ring = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - p.value) }));
-  const pct = useCountUp(mate.percent, 1000, 1300);
-  return (
-    <View style={styles.solo}>
-      <Animated.View entering={appear(500)} style={styles.soloRing}>
-        <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <SvgGradient id="soloRing" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={lowki.butter.light} />
-              <Stop offset="1" stopColor={lowki.butter.dark} />
-            </SvgGradient>
-          </Defs>
-          <Circle cx={RING / 2} cy={RING / 2} r={r} stroke="rgba(255,240,230,0.2)" strokeWidth={RING_W} fill="none" />
-          <AnimatedCircle
-            cx={RING / 2}
-            cy={RING / 2}
-            r={r}
-            stroke="url(#soloRing)"
-            strokeWidth={RING_W}
-            strokeLinecap="round"
-            fill="none"
-            strokeDasharray={`${length} ${length}`}
-            animatedProps={ring}
-            transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
-          />
-        </Svg>
-        <Avatar mate={mate} size={RING - RING_W * 2 - 16} />
-      </Animated.View>
-      <Animated.Text entering={rise(900)} style={styles.soloPct}>
-        {`${pct} %`}
-      </Animated.Text>
-    </View>
+        <PersonThread percent={mate.percent} me={me} />
+      </View>
+    </Animated.View>
   );
 }
 
 export function GroupSlide({ data }: { data: BookWrapped }) {
   const solo = data.mates.length === 1 ? data.mates[0] : null;
+  const rows = [...(data.me ? [{ mate: data.me, me: true }] : []), ...data.mates.map((mate) => ({ mate, me: false }))];
   return (
-    <Centered>
-      <Animated.Text entering={rise()} style={[styles.h1, accentHeadroom(34), { color: CREAM }]}>
-        {solo ? `${solo.name} est encore ` : 'Ton groupe est encore '}
-        <Accent size={34}>dedans</Accent>
-      </Animated.Text>
-      <Animated.Text entering={rise(300)} style={[styles.sub, { color: CREAM, marginTop: 8 }]}>
-        {solo ? 'Pas de spoil, patience' : 'Pas de spoil, iels arrivent'}
-      </Animated.Text>
-      {solo ? (
-        <SoloMate mate={solo} />
-      ) : (
-        <View style={styles.mates}>
-          {data.mates.map((m, i) => (
-            <MateRow key={m.id} mate={m} i={i} />
+    <Frame title="Ton groupe" color={CREAM}>
+      <Animated.View entering={rise(300)}>
+        <Paper style={styles.group}>
+          {rows.map((r, i) => (
+            <MateLine key={r.mate.id} mate={r.mate} me={r.me} i={i} />
           ))}
-        </View>
-      )}
-    </Centered>
+        </Paper>
+      </Animated.View>
+      <Animated.Text entering={rise(1200)} style={[styles.sub, styles.after, { color: CREAM }]}>
+        {solo ? `${solo.name} est encore dedans,\npas de spoil` : 'Iels sont encore dedans,\npas de spoil'}
+      </Animated.Text>
+    </Frame>
   );
 }
 
@@ -390,22 +356,15 @@ export function ProfileSlide({ data, onNext }: { data: BookWrapped; onNext: () =
     return () => clearTimeout(t);
   }, [open]);
   return (
-    <Centered bottom={0}>
+    <Frame title={open ? 'Sur ce livre, t’étais' : null} titleDelay={FLIP_AFTER_OPEN + 300} color={CREAM} bottom={0}>
       {/* La carte retournée, le tampon posé : un toucher à côté passe à la suite,
           un toucher sur la carte la retourne */}
       {done && <Pressable style={StyleSheet.absoluteFill} onPress={onNext} accessibilityLabel="Diapo suivante" />}
-      <View style={styles.packTitle}>
-        {/* Pochette fermée : pas de titre, elle parle d'elle-même */}
-        {open && (
-          <Animated.Text entering={rise(FLIP_AFTER_OPEN + 300)} style={[styles.overline, { color: CREAM }]}>
-            Sur ce livre, t’étais
-          </Animated.Text>
-        )}
-      </View>
+      {/* Pochette fermée : pas de titre, elle parle d'elle-même */}
       <View style={styles.cardPlace}>
         <CardPack data={data} onOpen={() => setOpen(true)} />
       </View>
-    </Centered>
+    </Frame>
   );
 }
 
@@ -436,10 +395,12 @@ export function RateSlide({
     <KeyboardAvoidingView behavior="padding" style={styles.fill}>
       <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} accessible={false} />
       <View style={[styles.rate, { paddingBottom: bottom + 12 }]} pointerEvents="box-none">
-        <View style={styles.rateBody}>
-          <Animated.Text entering={rise()} style={[styles.h1, accentHeadroom(40), { color: INK }]}>
-            À toi de <Accent size={40}>noter</Accent>
+        <View style={[styles.titleSpot, styles.rateTitle]}>
+          <Animated.Text entering={rise()} style={[styles.kicker, { color: INK }]}>
+            À toi de noter
           </Animated.Text>
+        </View>
+        <View style={styles.rateBody}>
           <Animated.View entering={rise(250)} style={styles.stars}>
             <RatingStars value={rating} onChange={onRating} />
             <View style={styles.rateRow}>
@@ -478,11 +439,24 @@ const styles = StyleSheet.create({
   fill: {
     ...StyleSheet.absoluteFill,
   },
-  centered: {
+  frame: {
     flex: 1,
-    paddingTop: HEADER,
+    paddingTop: HEADER + TITLE_TOP,
     paddingHorizontal: 24,
-    justifyContent: 'center',
+  },
+  // La place du titre, la même sur toutes les diapos
+  titleSpot: {
+    height: 28,
+    marginBottom: 12,
+  },
+  paper: {
+    borderRadius: 22,
+    overflow: 'hidden',
+  },
+  group: {
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    gap: 18,
   },
   inFlow: {
     position: 'relative',
@@ -492,18 +466,6 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 28,
   },
-  h1: {
-    fontFamily: fonts.display,
-    fontSize: 38,
-    lineHeight: 46,
-    letterSpacing: -0.8,
-  },
-  hero: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 64,
-    letterSpacing: -1.5,
-  },
   sub: {
     fontFamily: fonts.bodySemiBold,
     fontSize: 16,
@@ -512,38 +474,14 @@ const styles = StyleSheet.create({
   after: {
     marginTop: 22,
   },
-  packTitle: {
-    height: 34,
-  },
-  overline: {
-    fontFamily: fonts.display,
-    fontSize: 28,
-    lineHeight: 34,
-  },
   figureText: {
     fontFamily: fonts.displayHero,
     letterSpacing: -6,
-  },
-  finCoverRow: {
-    alignItems: 'flex-start',
-    marginBottom: 36,
   },
   finCover: {
     transform: [{ rotate: '-6deg' }],
     boxShadow: '0 24px 44px rgba(0,0,0,0.45)',
     marginLeft: 6,
-  },
-  finCoverImage: {
-    width: 196,
-    height: 294,
-    borderRadius: 8,
-  },
-  finStamp: {
-    right: -58,
-    bottom: 26,
-  },
-  finWords: {
-    gap: 6,
   },
   calendar: {
     flexDirection: 'row',
@@ -617,11 +555,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#775046',
   },
+  stickerBodyEmojis: {
+    paddingBottom: 34,
+  },
   stickerText: {
     fontFamily: fonts.display,
     fontSize: 22,
     lineHeight: 28,
     color: INK,
+  },
+  stickerTextMid: {
+    fontSize: 18,
+    lineHeight: 24,
+  },
+  stickerTextLong: {
+    fontSize: 15,
+    lineHeight: 21,
   },
   emojis: {
     position: 'absolute',
@@ -656,86 +605,56 @@ const styles = StyleSheet.create({
     boxShadow: '0 10px 20px rgba(0,0,0,0.3)',
     borderRadius: 24,
   },
-  mates: {
-    gap: 22,
-    marginTop: 36,
-  },
   mate: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 12,
   },
   avatar: {
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255,246,236,0.7)',
-  },
-  avatarLetter: {
-    fontFamily: fonts.display,
-    color: INK,
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
   },
   mateBody: {
     flex: 1,
-    gap: 10,
+    minWidth: 0,
+    gap: 8,
   },
   mateRow: {
     flexDirection: 'row',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
+    gap: 8,
   },
   mateName: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 17,
-    color: CREAM,
     flexShrink: 1,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 16,
+    color: colors.textSecondary,
+  },
+  mateMe: {
+    fontFamily: fonts.bodyExtraBold,
+    color: colors.accent,
   },
   matePct: {
     fontFamily: fonts.display,
-    fontSize: 17,
-    color: CREAM,
-  },
-  track: {
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: 'rgba(255,240,230,0.2)',
-    overflow: 'hidden',
-  },
-  trackFill: {
-    height: 12,
-    borderRadius: 6,
-    overflow: 'hidden',
-    transformOrigin: 'left',
-  },
-  solo: {
-    alignItems: 'center',
-    marginTop: 40,
-    gap: 14,
-  },
-  soloRing: {
-    width: RING,
-    height: RING,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  soloPct: {
-    fontFamily: fonts.displayHero,
-    fontSize: 56,
-    letterSpacing: -2,
-    color: CREAM,
+    fontSize: 18,
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
   cardPlace: {
     alignItems: 'center',
-    marginTop: 22,
   },
   rate: {
     flex: 1,
-    paddingTop: HEADER,
+    paddingTop: HEADER + TITLE_TOP,
     paddingHorizontal: 16,
+  },
+  // Le titre aligné sur celui des autres diapos (marge de 24)
+  rateTitle: {
+    marginLeft: 8,
   },
   rateBody: {
     flex: 1,
-    justifyContent: 'center',
     gap: 26,
   },
   stars: {

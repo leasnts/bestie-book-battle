@@ -46,8 +46,6 @@ export interface CardLook {
   motifColor: string;
   /** Le tampon garde son encre crème, sauf sur les fonds clairs où il passe au chocolat */
   stampTint?: string;
-  /** Le fond du récap derrière la carte : l'autre couleur, pour qu'elle ressorte */
-  stage: 'red' | 'chocolate';
 }
 
 const CREAM = '#fbf3ea';
@@ -65,7 +63,6 @@ export const CARD_LOOKS: Record<ProfileKey, CardLook> = {
     spineInk: INK,
     motif: 'stars',
     motifColor: lowki.butter.light,
-    stage: 'red',
   },
   // La vitesse : rouge, un cadran de montre derrière le tampon
   chrono: {
@@ -76,7 +73,6 @@ export const CARD_LOOKS: Record<ProfileKey, CardLook> = {
     spineInk: INK,
     motif: 'dial',
     motifColor: CREAM,
-    stage: 'chocolate',
   },
   // L'enchaînement : le chocolat qui chauffe au rouge, la tranche des pages
   machine: {
@@ -88,7 +84,6 @@ export const CARD_LOOKS: Record<ProfileKey, CardLook> = {
     spineInk: INK,
     motif: 'pages',
     motifColor: CREAM,
-    stage: 'chocolate',
   },
   // La régularité : sable clair, un chemin de points, tranche chocolat
   fourmi: {
@@ -100,7 +95,6 @@ export const CARD_LOOKS: Record<ProfileKey, CardLook> = {
     motif: 'trail',
     motifColor: INK,
     stampTint: INK,
-    stage: 'red',
   },
   // Le plaid du week-end : beurre, piqué en losanges, tranche rouge
   couette: {
@@ -112,7 +106,6 @@ export const CARD_LOOKS: Record<ProfileKey, CardLook> = {
     motif: 'quilt',
     motifColor: INK,
     stampTint: INK,
-    stage: 'chocolate',
   },
   // La renaissance : de la cendre au rouge, des braises qui montent
   phenix: {
@@ -123,7 +116,6 @@ export const CARD_LOOKS: Record<ProfileKey, CardLook> = {
     spineInk: INK,
     motif: 'embers',
     motifColor: lowki.butter.light,
-    stage: 'chocolate',
   },
 };
 
