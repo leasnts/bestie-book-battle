@@ -121,6 +121,9 @@ export default function SettingsRoute() {
                     router.dismissAll();
                     router.replace('/auth/login');
                   } catch (error) {
+                    // La feuille Apple refermée : un choix, pas une erreur
+                    const code = (error as { code?: string })?.code;
+                    if (code === 'ERR_REQUEST_CANCELED' || code === 'ERR_CANCELED') return;
                     oops('Compte pas supprimé', error, { hint: 'Rien n’a été effacé, réessaie dans un instant' });
                   } finally {
                     setBusy(false);
