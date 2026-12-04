@@ -38,3 +38,50 @@ export function keepLinesTogether(text: string): string {
   }
   return out;
 }
+
+/**
+ * Recoupe un titre (passé par keepLinesTogether) en `count` lignes les plus
+ * égales possible, chacune assez courte pour tenir dans `maxWidth`.
+ * On coupe de préférence aux espaces normaux ; une insécable (une coupure pas
+ * naturelle) ne sert que si le titre est trop serré pour faire autrement.
+ */
+export function balanceLines(text: string, count: number, charWidth: number, maxWidth: number): string {
+  const cuts = [-1];
+  for (let i = 0; i < text.length; i++) if (text[i] === ' ' || text[i] === NBSP) cuts.push(i);
+  cuts.push(text.length);
+  const n = cuts.length;
+  if (count < 2 || n - 2 < count - 1) return text;
+  const target = text.length / count;
+  const unnatural = 4 * target * target;
+  const fits = (from: number, to: number) => (to - from) * charWidth <= maxWidth + 0.5;
+  // best[k][j] : le plus petit écart pour k lignes, la dernière finissant à la coupure j
+  const best: number[][] = Array.from({ length: count + 1 }, () => Array(n).fill(Infinity));
+  const prev: number[][] = Array.from({ length: count + 1 }, () => Array(n).fill(-1));
+  best[0][0] = 0;
+  for (let k = 1; k <= count; k++) {
+    for (let j = 1; j < n; j++) {
+      for (let i = 0; i < j; i++) {
+        if (best[k - 1][i] === Infinity) continue;
+        const from = cuts[i] + 1;
+        const to = cuts[j];
+        if (!fits(from, to)) continue;
+        const forced = j < n - 1 && text[to] === NBSP ? unnatural : 0;
+        const c = best[k - 1][i] + (to - from - target) ** 2 + forced;
+        if (c < best[k][j]) {
+          best[k][j] = c;
+          prev[k][j] = i;
+        }
+      }
+    }
+  }
+  if (best[count][n - 1] === Infinity) return text;
+  const at = new Set<number>();
+  for (let k = count, j = n - 1; k > 1; k--) {
+    j = prev[k][j];
+    at.add(cuts[j]);
+  }
+  return text
+    .split('')
+    .map((ch, i) => (at.has(i) ? '\n' : ch))
+    .join('');
+}

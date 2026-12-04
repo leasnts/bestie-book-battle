@@ -29,6 +29,7 @@ import { useProjectStore } from '../../stores/projectStore';
 import type { Challenge, ClubPreview } from '../../types/supabase';
 import { colors, fonts, spacing } from '../../utils/constants';
 import { buzz } from '../../utils/feel';
+import BalancedText from '../../components/ui/BalancedText';
 import { oops } from '../../utils/notice';
 
 export default function ClubJoinRoute() {
@@ -108,9 +109,9 @@ export default function ClubJoinRoute() {
       {club.book_title && (
         <View style={styles.book}>
           {club.cover_url ? <CoverImage uri={club.cover_url} style={styles.cover} /> : null}
-          <Text style={styles.bookTitle} numberOfLines={2}>
+          <BalancedText style={styles.bookTitle} numberOfLines={2}>
             {club.book_title}
-          </Text>
+          </BalancedText>
         </View>
       )}
 

@@ -38,6 +38,7 @@ import CollectibleCard, { CARD } from '../cards/CollectibleCard';
 import { profileCard, profileFront } from '../../utils/cards';
 import { Aura, STAGES, stageAura } from './Stage';
 import { StaticStars } from './RatingStars';
+import BalancedText from '../ui/BalancedText';
 import { CREAM, GhostWord, INK, Logo, rise } from './parts';
 
 const POSTER = { width: 360, height: 640 };
@@ -71,9 +72,9 @@ function Fiche({ data, rating, clear = false }: { data: BookWrapped; rating: num
             <CoverImage uri={data.cover} style={styles.ficheCoverImage} />
           </View>
         )}
-        <Text style={[styles.ficheTitle, shadow]} numberOfLines={3}>
+        <BalancedText style={[styles.ficheTitle, shadow]} numberOfLines={3}>
           {data.book.book_title}
-        </Text>
+        </BalancedText>
         {!!data.book.book_author && (
           <Text style={[styles.ficheAuthor, shadow]} numberOfLines={1}>
             {data.book.book_author}
@@ -116,9 +117,9 @@ function BigNumberPoster({ data, rating }: { data: BookWrapped; rating: number }
         </View>
       )}
       <View style={styles.bigBody}>
-        <Text style={styles.bigTitle} numberOfLines={2}>
+        <BalancedText style={styles.bigTitle} numberOfLines={2}>
           {data.book.book_title}
-        </Text>
+        </BalancedText>
         <Text style={styles.bigAuthor} numberOfLines={1}>
           {[data.book.book_author, dayRange(s.firstDay, s.lastDay)].filter(Boolean).join(' · ')}
         </Text>
@@ -154,9 +155,9 @@ function CardPoster({ data, rating }: { data: BookWrapped; rating: number }) {
         <View style={styles.sheetHead}>
           {data.cover && <CoverImage uri={data.cover} style={styles.sheetCover} />}
           <View style={styles.sheetTitleBox}>
-            <Text style={styles.sheetTitle} numberOfLines={3}>
+            <BalancedText style={styles.sheetTitle} numberOfLines={3}>
               {data.book.book_title}
-            </Text>
+            </BalancedText>
             {!!data.book.book_author && (
               <Text style={styles.sheetAuthor} numberOfLines={1}>
                 {data.book.book_author}
@@ -203,9 +204,9 @@ function ProfilePoster({ data }: { data: BookWrapped }) {
       <View style={styles.profileHead}>
         {data.cover && <CoverImage uri={data.cover} style={styles.profileCover} />}
         <View style={styles.profileBook}>
-          <Text style={styles.profileTitle} numberOfLines={2}>
+          <BalancedText style={styles.profileTitle} numberOfLines={2}>
             {data.book.book_title}
-          </Text>
+          </BalancedText>
           {!!data.book.book_author && (
             <Text style={styles.profileAuthor} numberOfLines={1}>
               {data.book.book_author}

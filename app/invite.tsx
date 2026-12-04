@@ -16,6 +16,7 @@ import SheetPage, { SheetFooter } from '../components/ui/SheetPage';
 import { useProjectStore } from '../stores/projectStore';
 import { borderRadius, colors, fonts, fontSize, shadows, spacing } from '../utils/constants';
 import { CoverImage } from '../components/ui/BookCover';
+import BalancedText from '../components/ui/BalancedText';
 import { inviteMessage } from '../utils/share';
 
 export default function InviteRoute() {
@@ -94,7 +95,7 @@ export default function InviteRoute() {
                 </View>
               )}
               <View style={styles.singleBookTexts}>
-                <Text style={styles.singleBookTitle}>{selected.book_title}</Text>
+                <BalancedText style={styles.singleBookTitle}>{selected.book_title}</BalancedText>
                 {!!selected.book_author && (
                   <Text style={styles.singleBookAuthor}>{selected.book_author}</Text>
                 )}

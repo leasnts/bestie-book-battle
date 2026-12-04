@@ -58,6 +58,7 @@ import { readingOf } from '../utils/library';
 import { oops } from '../utils/notice';
 import { compactText } from '../utils/normalizeText';
 import { coverWash, NEUTRAL_WASH, type WashTints } from '../utils/watercolor';
+import BalancedText from '../components/ui/BalancedText';
 
 /** La couverture de la carte : un peu plus grande que celle de l'accueil (54), pas le sujet */
 const COVER_W = 84;
@@ -337,9 +338,9 @@ export default function ExploreBookRoute() {
           <BookCover coverUrl={book.coverUrl} outlined />
         </View>
         <View style={styles.heroTexts}>
-          <Text style={styles.title} numberOfLines={3} accessibilityRole="header">
+          <BalancedText style={styles.title} numberOfLines={3} accessibilityRole="header">
             {book.title}
-          </Text>
+          </BalancedText>
           {!!book.author && (
             <Text style={styles.heroAuthor} numberOfLines={1}>
               {book.author}

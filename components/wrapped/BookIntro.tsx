@@ -33,6 +33,7 @@ import { buzz, feel } from "../../utils/feel";
 import Confetti from "./Confetti";
 import { CREAM, slam } from "./parts";
 import * as Haptics from "expo-haptics";
+import BalancedText from "../ui/BalancedText";
 
 /** Une page du livre ouvert, au format d'une couverture */
 const W = 144;
@@ -413,9 +414,9 @@ function Solid({
           ) : (
             <View style={styles.plain}>
               <LinearGradient colors={BOARD} style={StyleSheet.absoluteFill} />
-              <Text style={styles.plainTitle} numberOfLines={4}>
+              <BalancedText style={styles.plainTitle} numberOfLines={4}>
                 {data.book.book_title}
-              </Text>
+              </BalancedText>
             </View>
           )}
           <Hinge />

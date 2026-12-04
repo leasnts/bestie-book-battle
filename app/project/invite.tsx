@@ -10,6 +10,7 @@ import { colors, fonts, dropShadow } from '../../utils/constants';
 import { ArrowRightIcon, CopyIcon, ShareIcon } from 'lucide-react-native';
 import { CoverImage } from '../../components/ui/BookCover';
 import { inviteMessage } from '../../utils/share';
+import BalancedText from '../../components/ui/BalancedText';
 
 export default function InviteScreen() {
     const router = useRouter();
@@ -78,7 +79,7 @@ export default function InviteScreen() {
                         {challenge.cover_url && (
                             <CoverImage uri={challenge.cover_url} style={styles.coverImage} transition={500} />
                         )}
-                        <Text style={styles.bookTitle}>{challenge.book_title}</Text>
+                        <BalancedText style={styles.bookTitle}>{challenge.book_title}</BalancedText>
                         {challenge.book_author && (
                             <Text style={styles.bookAuthor}>{challenge.book_author}</Text>
                         )}

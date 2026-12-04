@@ -51,6 +51,7 @@ import { accentGradient, colors, fonts, lowki, spacing } from '../utils/constant
 import { feel } from '../utils/feel';
 import { nudge, oops } from '../utils/notice';
 import { resolvePhotoSource } from '../utils/profilePhoto';
+import BalancedText from '../components/ui/BalancedText';
 
 const BANNER = 210;
 const AVATAR = 96;
@@ -335,9 +336,9 @@ export default function ClubRoute() {
                 <View style={styles.current}>
                   {current.cover_url ? <CoverImage uri={current.cover_url} style={styles.cover} /> : <View style={styles.cover} />}
                   <View style={styles.currentText}>
-                    <Text style={styles.title} numberOfLines={2}>
+                    <BalancedText style={styles.title} numberOfLines={2}>
                       {current.book_title}
-                    </Text>
+                    </BalancedText>
                     {current.book_author && (
                       <Text style={styles.author} numberOfLines={1}>
                         {current.book_author}
