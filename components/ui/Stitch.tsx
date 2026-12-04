@@ -13,7 +13,7 @@
 
 import React, { useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Line, Rect } from 'react-native-svg';
+import Svg, { Line, Path, Rect } from 'react-native-svg';
 import { STICKER_BASE_LARGE, STITCH, stitchColor, stitchInset } from './NoteSticker';
 
 function useSize() {
@@ -69,6 +69,8 @@ interface StitchBorderProps {
   color?: string;
   /** Épaisseur du point ; par défaut celle des autocollants, l'écart suit */
   weight?: number;
+  /** Un coin haut droit plus arrondi que les autres (la carte à collectionner) */
+  topRight?: number;
 }
 
 export function StitchBorder({
@@ -76,6 +78,7 @@ export function StitchBorder({
   inset = stitchInset(STICKER_BASE_LARGE),
   color = stitchColor(true),
   weight = STITCH.width,
+  topRight,
 }: StitchBorderProps) {
   const [{ width, height }, onLayout] = useSize();
   // Le fil est centré sur son tracé : on rentre d'un demi-point pour qu'il reste entier
@@ -85,6 +88,16 @@ export function StitchBorder({
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
       {width > 0 && height > 0 && (
         <Svg width={width} height={height}>
+          {topRight !== undefined ? (
+            <Path
+              d={roundedPath(i, i, width - i * 2, height - i * 2, Math.max(radius - i * 0.6, 0), Math.max(topRight - i * 0.6, 0))}
+              fill="none"
+              stroke={color}
+              strokeWidth={weight}
+              strokeDasharray={dash}
+              strokeLinecap={STITCH.cap}
+            />
+          ) : (
           <Rect
             x={i}
             y={i}
@@ -98,8 +111,25 @@ export function StitchBorder({
             strokeDasharray={dash}
             strokeLinecap={STITCH.cap}
           />
+          )}
         </Svg>
       )}
     </View>
   );
+}
+
+/** Un rectangle arrondi dont le coin haut droit a son propre arrondi */
+function roundedPath(x: number, y: number, w: number, h: number, r: number, tr: number) {
+  return [
+    `M ${x + r} ${y}`,
+    `H ${x + w - tr}`,
+    `A ${tr} ${tr} 0 0 1 ${x + w} ${y + tr}`,
+    `V ${y + h - r}`,
+    `A ${r} ${r} 0 0 1 ${x + w - r} ${y + h}`,
+    `H ${x + r}`,
+    `A ${r} ${r} 0 0 1 ${x} ${y + h - r}`,
+    `V ${y + r}`,
+    `A ${r} ${r} 0 0 1 ${x + r} ${y}`,
+    'Z',
+  ].join(' ');
 }

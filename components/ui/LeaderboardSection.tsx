@@ -130,12 +130,21 @@ function useRollingCounter(target: number, duration = 800, enabled = true): numb
  * % de la personne (rouge pour moi), puis un nœud bombé. À 0 %, pas de nœud :
  * rien n'est encore cousu.
  */
-export function PersonThread({ percent, me }: { percent: number; me: boolean }) {
+export function PersonThread({
+  percent,
+  me,
+  light = false,
+}: {
+  percent: number;
+  me: boolean;
+  /** Sur un fond foncé (le récap) : le fil et le nœud en crème */
+  light?: boolean;
+}) {
   const [width, setWidth] = useState(0);
   // Le fil s'arrête à un rayon de nœud des bords : le nœud n'est jamais coupé
   const inner = Math.max(0, width - KNOT_R * 2);
   const until = (inner * Math.min(Math.max(percent, 0), 100)) / 100;
-  const knot = me ? 'url(#progressKnotMe)' : 'url(#progressKnotInk)';
+  const knot = light ? 'url(#progressKnotCream)' : me ? 'url(#progressKnotMe)' : 'url(#progressKnotInk)';
   return (
     <View style={styles.thread} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width > 0 && (
@@ -151,13 +160,19 @@ export function PersonThread({ percent, me }: { percent: number; me: boolean }) 
               <Stop offset="0.55" stopColor={lowki.chocolate.light} />
               <Stop offset="1" stopColor={lowki.chocolate.dark} />
             </RadialGradient>
+            <RadialGradient id="progressKnotCream" cx="35%" cy="30%" r="80%">
+              <Stop offset="0" stopColor="#ffffff" />
+              <Stop offset="0.55" stopColor="#fbf3ea" />
+              <Stop offset="1" stopColor="#e3d2bf" />
+            </RadialGradient>
           </Defs>
           <G x={KNOT_R}>
             <Seam
               width={inner}
               readUntil={percent > 0 ? until + 0.5 : 0}
               y={THREAD_HEIGHT / 2}
-              readColor={me ? colors.accent : undefined}
+              readColor={light ? '#fbf3ea' : me ? colors.accent : undefined}
+              aheadColor={light ? 'rgba(255,240,230,0.3)' : undefined}
             />
             {percent > 0 && <Circle cx={until} cy={THREAD_HEIGHT / 2} r={KNOT_R} fill={knot} />}
           </G>

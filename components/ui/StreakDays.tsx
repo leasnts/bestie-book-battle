@@ -37,6 +37,8 @@ const DAY_FLAME_SIZE = DISC / 2 / (406.7 / 1206);
 const DAY_FLAME_CENTER = { x: (612.5 / 1206) * DAY_FLAME_SIZE, y: (728.5 / 1206) * DAY_FLAME_SIZE };
 /** Le ruban d'une série : le rouge de la charte, à peine posé */
 const RIBBON = [`${lowki.red.light}24`, `${lowki.red.dark}24`] as const;
+/** Sur un fond foncé : la crème, à peine posée */
+const RIBBON_DARK = ['rgba(255,244,232,0.2)', 'rgba(255,244,232,0.13)'] as const;
 
 /** Le marque-page qui se pose : il descend dans sa case, sans rebond */
 const BOOKMARK_DROP = FadeInDown.duration(420).easing(Easing.out(Easing.cubic));
@@ -57,11 +59,11 @@ export function weekdayOf(day: string): string {
 }
 
 /** La rangée des lettres au-dessus des jours */
-export function WeekdayRow({ letters, cellWidth }: { letters: string[]; cellWidth: number }) {
+export function WeekdayRow({ letters, cellWidth, dark = false }: { letters: string[]; cellWidth: number; dark?: boolean }) {
   return (
     <View style={styles.row}>
       {letters.map((letter, i) => (
-        <Text key={i} style={[styles.weekday, { width: cellWidth }]}>
+        <Text key={i} style={[styles.weekday, dark && styles.weekdayDark, { width: cellWidth }]}>
           {letter}
         </Text>
       ))}
@@ -82,10 +84,12 @@ interface DaysRowProps {
   awaiting?: string[];
   /** Toutes les flammes allumées, même celles des séries d'avant (le récap d'un livre) */
   lit?: boolean;
+  /** Sur un fond foncé (le récap) : chiffres et ruban en crème */
+  dark?: boolean;
 }
 
 /** Une rangée de jours, avec le ruban sous chaque série qui s'y suit */
-export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaiting, lit }: DaysRowProps) {
+export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaiting, lit, dark = false }: DaysRowProps) {
   // Un jour compte dans la série s'il est lu ou gardé
   const kept = (d: string | null) => !!d && (read.has(d) || saved.has(d));
   // Le début de la série en cours (vivante tant qu'hier compte) : seule sa flamme brûle
@@ -103,7 +107,7 @@ export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaitin
             { left: from * cellWidth + (cellWidth - DISC) / 2, width: (to - from) * cellWidth + DISC },
           ]}
         >
-          <LinearGradient colors={RIBBON} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={dark ? RIBBON_DARK : RIBBON} style={StyleSheet.absoluteFill} />
         </Animated.View>
       ))}
       {days.map((day, c) =>
@@ -122,6 +126,7 @@ export function DaysRow({ days, cellWidth, today, read, saved, dropping, awaitin
             runStart={kept(day) && !kept(addDays(day, -1))}
             // Une série d'avant : sa flamme s'est éteinte
             past={!lit && day !== current}
+            dark={dark}
           />
         ) : (
           <View key={`empty-${c}`} style={{ width: cellWidth }} />
@@ -166,9 +171,10 @@ interface DayCellProps {
   awaiting: boolean;
   runStart: boolean;
   past: boolean;
+  dark?: boolean;
 }
 
-function DayCell({ day, width, isToday, future, read, bonus, dropping, awaiting, runStart, past }: DayCellProps) {
+function DayCell({ day, width, isToday, future, read, bonus, dropping, awaiting, runStart, past, dark }: DayCellProps) {
   const n = Number(day.slice(8));
   const status = read ? 'lu' : bonus ? 'gardé par un marque-page' : future ? 'à venir' : isToday ? 'pas encore lu' : 'pas lu';
   return (
@@ -198,7 +204,8 @@ function DayCell({ day, width, isToday, future, read, bonus, dropping, awaiting,
       <Text
         style={[
           styles.dayNumber,
-          read && (runStart ? styles.dayOnDisc : styles.dayRead),
+          dark && styles.dayDark,
+          read && (runStart ? styles.dayOnDisc : dark ? styles.dayReadDark : styles.dayRead),
           bonus && styles.dayOnBookmark,
           isToday && !read && styles.dayToday,
           future && styles.dayFuture,
@@ -262,6 +269,16 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.textTertiary,
     fontVariant: ['tabular-nums'],
+  },
+  weekdayDark: {
+    color: 'rgba(251,243,234,0.6)',
+  },
+  dayDark: {
+    color: 'rgba(251,243,234,0.38)',
+  },
+  dayReadDark: {
+    fontFamily: fonts.bodyBold,
+    color: '#fbf3ea',
   },
   dayRead: {
     fontFamily: fonts.bodyBold,

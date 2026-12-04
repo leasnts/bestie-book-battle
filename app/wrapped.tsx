@@ -33,6 +33,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GlassButton from "../components/ui/GlassButton";
 import { CoverImage } from "../components/ui/BookCover";
 import { CARD_LOOKS } from "../utils/cards";
+import type { ProfileKey } from "../utils/wrapped";
 import { BG, CREAM, CREAM_FILL, INK, WASH } from "../components/wrapped/parts";
 import {
   BigDaySlide,
@@ -93,32 +94,37 @@ function slidesOf(data: BookWrapped): Slide[] {
   if (data.mates.length > 0)
     list.push({ id: "groupe", bg: BG.red, dark: true, dur: 5000 });
   if (data.stats) {
-    // Le fond vient de la carte : ses couleurs, en très profond, et deux
-    // halos d'aquarelle des siennes derrière elle (Lea, 2026-12-04)
-    const look = CARD_LOOKS[data.stats.profile.key];
+    // Le fond vient de la carte, et deux halos des siennes derrière elle
+    // (Lea, 2026-12-04) ; il s'en écarte assez pour qu'elle ressorte
+    const key = data.stats.profile.key;
+    const look = CARD_LOOKS[key];
     list.push({
       id: "profil",
-      bg: [mix(look.body[1], NIGHT, 0.62), mix(look.body[2], NIGHT, 0.82)],
+      bg: STAGES[key],
       // Une carte foncée s'éclaire de son motif (la lune, le cadran), une claire de sa couleur
       aura: [lum(look.body[0]) < 0.45 ? look.motifColor : look.body[0], look.spine[2] ?? look.spine[1]],
       dark: true,
     });
   }
-  list.push({ id: "note", bg: BG.butter, dark: false });
+  // L'aquarelle de l'ouverture revient pour noter (Lea, 2026-12-04)
+  list.push({ id: "note", bg: BG.red, wash: true, dark: true });
   list.push({ id: "partage", bg: BG.chocolate, dark: true });
   return list;
 }
 
-/** Le fond le plus profond : le chocolat presque noir */
-const NIGHT = "#1d0f0c";
-
-/** Mélange deux couleurs #rrggbb : `t` = la part de `b` */
-function mix(a: string, b: string, t: number) {
-  const ch = (c: string, i: number) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
-  return `#${[0, 1, 2]
-    .map((i) => Math.round(ch(a, i) * (1 - t) + ch(b, i) * t).toString(16).padStart(2, "0"))
-    .join("")}`;
-}
+/**
+ * Le fond derrière chaque carte, de sa famille de couleurs : plus clair
+ * qu'elle quand elle est presque noire (la chouette, le phénix), bien plus
+ * profond sinon
+ */
+const STAGES: Record<ProfileKey, readonly [string, string]> = {
+  chouette: ["#6a463b", "#3d2620"],
+  chrono: ["#3e0f19", "#1c060b"],
+  machine: ["#2a1310", "#120706"],
+  fourmi: ["#4a3524", "#241810"],
+  couette: ["#4a3a1e", "#21180b"],
+  phenix: ["#5e1f22", "#2c0d10"],
+};
 
 /** La clarté d'une couleur #rrggbb, de 0 à 1 */
 function lum(hex: string) {
@@ -133,8 +139,8 @@ function Aura({ tints }: { tints: readonly [string, string] }) {
     <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
       <Defs>
         <RadialGradient id="auraA" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={tints[0]} stopOpacity={0.4} />
-          <Stop offset="0.5" stopColor={tints[0]} stopOpacity={0.15} />
+          <Stop offset="0" stopColor={tints[0]} stopOpacity={0.55} />
+          <Stop offset="0.5" stopColor={tints[0]} stopOpacity={0.2} />
           <Stop offset="1" stopColor={tints[0]} stopOpacity={0} />
         </RadialGradient>
         <RadialGradient id="auraB" cx="50%" cy="50%" r="50%">

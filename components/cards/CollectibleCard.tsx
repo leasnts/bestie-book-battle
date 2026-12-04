@@ -320,7 +320,7 @@ function Closed() {
       <LinearGradient colors={['#F5E6A8', '#E3A4A9', '#FBF3EA', lowki.beige.light]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={styles.closedInner}>
         <LinearGradient colors={[lowki.chocolate.light, '#2a1813', '#1f120e']} style={StyleSheet.absoluteFill} />
-        <StitchBorder radius={RADIUS - 7} inset={10} color="rgba(255,246,236,0.4)" />
+        <StitchBorder radius={RADIUS - 7} inset={10} topRight={CORNER - 7} color="rgba(255,246,236,0.4)" />
         <Logo height={44} />
       </View>
     </View>
@@ -358,13 +358,29 @@ function StatBlock({ stat, size, look }: { stat: CardStat; size: number; look: C
   );
 }
 
-function CardFront({ card, stats, edition, delay, sheen }: { card: CollectibleCardData; stats?: CardStat[]; edition?: string; delay: number; sheen: boolean }) {
+function CardFront({
+  card,
+  stats,
+  edition,
+  delay,
+  sheen,
+  stampSet,
+}: {
+  card: CollectibleCardData;
+  stats?: CardStat[];
+  edition?: string;
+  delay: number;
+  sheen: boolean;
+  /** Le tampon est déjà posé quand la carte se dévoile (la pochette) */
+  stampSet: boolean;
+}) {
   const { look } = card;
   return (
     <Shell card={card} side="right" edition={edition} sheen={sheen}>
-      {/* Le tampon du personnage : l'image de la carte, il se pose une fois retournée */}
+      {/* Le tampon du personnage : l'image de la carte, il se pose une fois
+          retournée ; sortie de la pochette, elle l'a déjà */}
       <View style={styles.hero} pointerEvents="none">
-        <Animated.View entering={slam(delay + 150)}>
+        <Animated.View entering={stampSet ? undefined : slam(delay + 150)}>
           <Image source={card.stamp} style={styles.heroImage} contentFit="contain" tintColor={look.stampTint} accessibilityLabel={card.name} />
         </Animated.View>
       </View>
@@ -512,7 +528,7 @@ export default function CollectibleCard({
           accessibilityLabel={back ? (onBack ? 'Retourner la carte côté profil' : 'Retourner la carte, voir mes chiffres') : undefined}
         >
           <Animated.View style={[styles.face, frontStyle]}>
-            <CardFront card={card} stats={stats} edition={edition} delay={g} sheen={!reduced} />
+            <CardFront card={card} stats={stats} edition={edition} delay={g} sheen={!reduced} stampSet={still} />
           </Animated.View>
           {(flips || back) && (
             <Animated.View style={[styles.backPlace, styles.face, backStyle]} pointerEvents="none">

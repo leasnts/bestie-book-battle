@@ -18,14 +18,29 @@ const STAR =
 export const STAR_SIZE = 46;
 const GAP = 8;
 
-function Star({ fill, index, size = STAR_SIZE, empty = 'rgba(72,43,36,0.1)', edge = 'rgba(72,43,36,0.35)' }: { fill: number; index: number | string; size?: number; empty?: string; edge?: string }) {
+function Star({
+  fill,
+  index,
+  size = STAR_SIZE,
+  empty = 'rgba(72,43,36,0.1)',
+  edge = 'rgba(72,43,36,0.35)',
+  ink = [lowki.red.light, lowki.red.dark],
+}: {
+  fill: number;
+  index: number | string;
+  size?: number;
+  empty?: string;
+  edge?: string;
+  /** Le dégradé de l'étoile pleine */
+  ink?: readonly [string, string];
+}) {
   const id = `starFill${index}`;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Defs>
         <LinearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={lowki.red.light} />
-          <Stop offset="1" stopColor={lowki.red.dark} />
+          <Stop offset="0" stopColor={ink[0]} />
+          <Stop offset="1" stopColor={ink[1]} />
         </LinearGradient>
         <ClipPath id={id}>
           <Rect x="2" y="0" width={20 * fill} height="24" />
@@ -37,7 +52,16 @@ function Star({ fill, index, size = STAR_SIZE, empty = 'rgba(72,43,36,0.1)', edg
   );
 }
 
-export default function RatingStars({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+export default function RatingStars({
+  value,
+  onChange,
+  light = false,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  /** Sur le rouge du récap : contour crème, étoiles pleines en beurre */
+  light?: boolean;
+}) {
   const last = useRef(value);
 
   const set = (x: number) => {
@@ -74,7 +98,14 @@ export default function RatingStars({ value, onChange }: { value: number; onChan
         }}
       >
         {[0, 1, 2, 3, 4].map((i) => (
-          <Star key={i} index={i} fill={Math.max(0, Math.min(1, value - i))} />
+          <Star
+            key={i}
+            index={i}
+            fill={Math.max(0, Math.min(1, value - i))}
+            empty={light ? 'rgba(255,246,236,0.16)' : undefined}
+            edge={light ? 'rgba(255,246,236,0.6)' : undefined}
+            ink={light ? [lowki.butter.light, lowki.butter.dark] : undefined}
+          />
         ))}
       </View>
     </GestureDetector>
