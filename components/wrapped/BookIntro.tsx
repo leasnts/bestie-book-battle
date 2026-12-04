@@ -42,16 +42,24 @@ const PAGES = 22;
 
 /** Le tempo, en ms */
 const T = {
-  flip: 450,
-  flipFor: 2300,
-  shut: 2810,
-  shutFor: 300,
-  climb: 3550,
-  climbFor: 1700,
-  stamp: 5400,
+  flip: 250,
+  flipFor: 1500,
+  shut: 1780,
+  shutFor: 240,
+  climb: 2350,
+  climbFor: 1400,
+  stamp: 3850,
 };
 /** Le zoom de départ : on ne voit que du papier, puis le livre recule */
-const ZOOM = 5;
+const ZOOM = 9;
+/** Une page met ce nombre de « pages » à tourner : plusieurs sont en l'air à la fois */
+const SPAN = 2.6;
+/** Où en est la page i (0 à plat à droite, 1 tournée), adoucie au départ et à l'arrivée */
+function pageP(flip: number, i: number) {
+  "worklet";
+  const t = Math.min(1, Math.max(0, (flip - i) / SPAN));
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
 
 /** Toute la durée de la diapo : le tampon, les confettis, un temps pour le regarder */
 export const INTRO_DURATION = T.stamp + 2400;
@@ -142,7 +150,7 @@ function CurlLeaf({
   shut: SharedValue<number>;
 }) {
   const holder = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, flip.value - i));
+    const p = pageP(flip.value, i);
     const a = -180 * p * (1 - shut.value);
     return { zIndex: a > -90 ? PAGES - i : 2 + i };
   });
@@ -165,8 +173,8 @@ function CastShadow({
   flip: SharedValue<number>;
 }) {
   const style = useAnimatedStyle(() => {
-    const p = flip.value - (below - 1);
-    return { opacity: p > 0 && p < 1 ? Math.sin(p * Math.PI) : 0 };
+    const p = below > 0 ? pageP(flip.value, below - 1) : 0;
+    return { opacity: Math.sin(p * Math.PI) };
   });
   return (
     <Animated.View
@@ -200,7 +208,7 @@ function CurlSeg({
   shut: SharedValue<number>;
 }) {
   const style = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, flip.value - i));
+    const p = pageP(flip.value, i);
     const a = -180 * p * (1 - shut.value);
     // Le bord libre traîne derrière la reliure, surtout à mi-course
     const bend = 11 * Math.sin(p * Math.PI) * (1 - shut.value);
@@ -216,13 +224,13 @@ function CurlSeg({
   });
   // Une ombre égale sur toute la page : pas de bandes
   const shade = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, flip.value - i));
+    const p = pageP(flip.value, i);
     const a = -180 * p * (1 - shut.value);
     return { opacity: Math.abs(Math.sin((a * Math.PI) / 180)) * 0.28 };
   });
   // Le creux de la courbe, continu d'une bande à l'autre
   const curve = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, flip.value - i));
+    const p = pageP(flip.value, i);
     return { opacity: Math.sin(p * Math.PI) * (1 - shut.value) };
   });
   return (
@@ -536,9 +544,9 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
     // Les pages filent de plus en plus vite, puis le livre claque
     flip.value = withDelay(
       T.flip,
-      withTiming(PAGES, {
+      withTiming(PAGES - 1 + SPAN, {
         duration: T.flipFor,
-        easing: Easing.in(Easing.quad),
+        easing: Easing.in(Easing.sin),
       }),
     );
     shut.value = withDelay(
@@ -549,13 +557,13 @@ export default function BookIntro({ data }: { data: BookWrapped }) {
     // Fermé, il se tourne une fois pour montrer la tranche, et reste là
     ry.value = withDelay(
       T.shut + T.shutFor,
-      withTiming(-26, { duration: 900, easing: Easing.out(Easing.cubic) }),
+      withTiming(-26, { duration: 650, easing: Easing.out(Easing.cubic) }),
     );
     zoom.value = withDelay(
-      250,
+      120,
       withTiming(1, {
-        duration: T.flipFor + 250,
-        easing: Easing.inOut(Easing.cubic),
+        duration: 1100,
+        easing: Easing.out(Easing.cubic),
       }),
     );
     climb.value = withDelay(
