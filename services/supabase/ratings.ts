@@ -1,6 +1,6 @@
 /**
  * Ma note et mon avis sur un livre lu (#258) : table `book_ratings`
- * (scripts/add-book-ratings.sql), privée, une ligne par personne et par lecture.
+ * (supabase/legacy/add-book-ratings.sql), privée, une ligne par personne et par lecture.
  */
 
 import { supabase } from '../../supabaseConfig';

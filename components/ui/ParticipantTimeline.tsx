@@ -114,7 +114,7 @@ export default function ParticipantTimeline({
       {dayGroups.length === 0 ? (
         <View style={styles.emptyState}>
           <Text style={styles.emptyTitle}>Pas encore de lecture</Text>
-          <Text style={styles.emptySubtitle}>Les pages enregistrées s'afficheront ici</Text>
+          <Text style={styles.emptySubtitle}>Les pages enregistrées s’afficheront ici</Text>
         </View>
       ) : (
         <View style={styles.timeline}>

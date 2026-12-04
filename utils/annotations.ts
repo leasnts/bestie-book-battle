@@ -6,7 +6,7 @@
  * 230 d'un grand format de 700 : seule la part du livre se compare, et c'est
  * elle qui décide aussi du déblocage anti-spoil.
  *
- * Les mêmes règles vivent dans `scripts/add-annotations.sql` : la base filtre,
+ * Les mêmes règles vivent dans `supabase/legacy/add-annotations.sql` : la base filtre,
  * l'app affiche. Changer la marge ici, c'est la changer là-bas aussi.
  */
 

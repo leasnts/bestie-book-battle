@@ -1,7 +1,7 @@
 /**
  * Clubs de lecture (#238) : un groupe qui dure, lecture après lecture.
  *
- * Tables `clubs` et `club_members`, `challenges.club_id` (scripts/add-clubs.sql).
+ * Tables `clubs` et `club_members`, `challenges.club_id` (supabase/legacy/add-clubs.sql).
  * Un groupe devient un club par la fonction `create_club_from_challenge` (seul
  * l'admin de la lecture) ; rejoindre une lecture d'un club fait entrer dans le
  * club (trigger). La photo vit dans le bucket public `club-photos/<club>/`.
@@ -164,7 +164,7 @@ export async function deleteClub(clubId: string): Promise<void> {
 /**
  * Les actus du club, la plus récente d'abord : notes, caps (25/50/75 %), livre
  * fini, arrivées, lectures finies. Une note verrouillée ne dit que qui et à
- * quelle page (scripts/add-club-feed.sql).
+ * quelle page (supabase/legacy/add-club-feed.sql).
  */
 export async function getClubFeed(clubId: string, limit = 40): Promise<ClubFeedItem[]> {
   const { data, error } = await supabase.rpc('get_club_feed', { p_club_id: clubId, p_limit: limit });

@@ -74,23 +74,18 @@ export const AlmostDone: Story = {
 };
 
 /** Interactif — avec state */
+function InteractivePicker() {
+  const [page, setPage] = useState(120);
+  return (
+    <View style={{ gap: 16 }}>
+      <PageScrollPicker totalPages={186} currentPage={page} savedPage={100} onPageChange={setPage} />
+      <Text style={styles.debug}>Page sélectionnée : {page}</Text>
+    </View>
+  );
+}
+
 export const Interactive: Story = {
-  render: () => {
-    const [page, setPage] = useState(120);
-    return (
-      <View style={{ gap: 16 }}>
-        <PageScrollPicker
-          totalPages={186}
-          currentPage={page}
-          savedPage={100}
-          onPageChange={setPage}
-        />
-        <Text style={styles.debug}>
-          Page sélectionnée : {page}
-        </Text>
-      </View>
-    );
-  },
+  render: () => <InteractivePicker />,
 };
 
 const styles = StyleSheet.create({

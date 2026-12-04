@@ -377,7 +377,7 @@ export default function ClubRoute() {
                 ))}
               </View>
             ) : (
-              <Text style={styles.empty}>Rien sur l'étagère pour l'instant</Text>
+              <Text style={styles.empty}>Rien sur l’étagère pour l’instant</Text>
             ))}
 
           {tab === 'members' && (

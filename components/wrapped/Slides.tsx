@@ -15,7 +15,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, {
-  Easing,
   FadeIn,
   Keyframe,
   useAnimatedProps,

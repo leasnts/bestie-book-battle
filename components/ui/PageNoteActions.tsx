@@ -23,7 +23,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 import { useQuickNote } from '../../hooks/useQuickNote';
-import { creamAlpha, inkAlpha, ROUND_BUTTON_SIZE, shadowAlpha, spacing, dropShadow } from '../../utils/constants';
+import { creamAlpha, inkAlpha, ROUND_BUTTON_SIZE, spacing, dropShadow } from '../../utils/constants';
 import { TRENDING_EMOJIS } from '../../utils/emojis';
 import GlassButton from './GlassButton';
 import PressableScale from './PressableScale';

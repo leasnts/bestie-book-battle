@@ -19,7 +19,6 @@ import {
   ProgressHistory,
 } from '../types/supabase';
 import {
-  getChallengeProgress,
   getUserProgress,
   updateUserProgress,
   getChallengeParticipants,
@@ -30,7 +29,6 @@ import {
 import {
   subscribeToChallengeProgress,
   subscribeToChallengeHistory,
-  unsubscribeChannel,
 } from '../services/supabase/realtime';
 import { saveMyEdition as saveMyEditionDb, type MyEditionInput } from '../services/myEdition';
 import { useProjectStore } from './projectStore';
@@ -300,7 +298,7 @@ export const useProgressStore = create<ProgressStore>()(
    * 
    * Écoute tous les changements de progression du challenge.
    * Met à jour automatiquement le store quand quelqu'un lit.
-   * (Les notifs, elles, partent du serveur : scripts/notifications.sql.)
+   * (Les notifs, elles, partent du serveur : supabase/legacy/notifications.sql.)
    * 
    * @param challengeId - L'ID du challenge
    * @returns Fonction pour se désabonner

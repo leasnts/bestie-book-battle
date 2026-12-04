@@ -1,30 +1,23 @@
 /**
- * Écran 404 - Page non trouvée
- * 
- * Affiché quand l'utilisateur navigue vers une route qui n'existe pas.
+ * Écran 404 : un lien profond vers une page qui n'existe pas (ou plus).
  */
 
-import { Link, Stack } from 'expo-router';
-import { View, Text, StyleSheet } from 'react-native';
-import { borderRadius, colors, fonts, spacing } from '../utils/constants';
-import { CircleAlertIcon } from 'lucide-react-native';
+import { Stack, useRouter } from 'expo-router';
+import { HouseIcon } from 'lucide-react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Button3D from '../components/Button3D';
+import { colors, fonts, fontSize, spacing } from '../utils/constants';
 
 export default function NotFoundScreen() {
+  const router = useRouter();
   return (
     <>
-      <Stack.Screen options={{ title: 'Oups !' }} />
+      <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.container}>
-        <View style={styles.iconContainer}>
-          <CircleAlertIcon size={64} color={colors.textTertiary} />
-        </View>
         <Text style={styles.title}>Page introuvable</Text>
-        <Text style={styles.subtitle}>
-          Cette page n'existe pas ou a été déplacée.
-        </Text>
-
-        <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>← Retour à l'accueil</Text>
-        </Link>
+        <Button3D icon={HouseIcon} onPress={() => router.replace('/')}>
+          Accueil
+        </Button3D>
       </View>
     </>
   );
@@ -33,42 +26,14 @@ export default function NotFoundScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.xl,
     padding: spacing.lg,
-    backgroundColor: colors.background,
-  },
-  iconContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: colors.surfaceVariant,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: spacing.lg,
+    backgroundColor: colors.bgApp,
   },
   title: {
     fontFamily: fonts.display,
-    fontSize: 22,
-    color: colors.text,
-    marginBottom: spacing.sm,
-  },
-  subtitle: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: spacing.xl,
-  },
-  link: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.md,
-  },
-  linkText: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 16,
-    color: colors.textOnPrimary,
+    fontSize: fontSize.xl,
+    color: colors.textPrimary,
   },
 });

@@ -29,7 +29,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { FullWindowOverlay } from 'react-native-screens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { accentGradient, colors, fonts, lowki, motion, ROUND_BUTTON_SIZE, spacing, dropShadow } from '../../utils/constants';
+import { accentGradient, fonts, lowki, motion, ROUND_BUTTON_SIZE, spacing, dropShadow } from '../../utils/constants';
 import { useNoticeStore, type Notice } from '../../utils/notice';
 import PressableScale from './PressableScale';
 

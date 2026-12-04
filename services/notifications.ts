@@ -1,7 +1,7 @@
 /**
  * Notifications de chapi (#178) — le téléphone ne décide plus rien.
  *
- * Tout part du serveur (scripts/notifications.sql) : quatre notifs seulement
+ * Tout part du serveur (supabase/legacy/notifications.sql) : quatre notifs seulement
  * (rappel, une pote passe devant, carnet, cap), 2 par jour au plus, rien la nuit
  * pour le groupe, tout revérifié juste avant l'envoi. L'app, elle :
  * - donne au serveur son adresse de notification (jeton Expo) et son fuseau ;

@@ -8,7 +8,7 @@
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { borderRadius, colors, fonts, inkAlpha, spacing } from '../../utils/constants';
+import { colors, fonts, inkAlpha } from '../../utils/constants';
 import { FlameIcon } from 'lucide-react-native';
 
 interface StreakBadgeProps {

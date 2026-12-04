@@ -20,7 +20,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { colors, creamAlpha, spacing } from '../../utils/constants';
+import { creamAlpha, spacing } from '../../utils/constants';
 
 // ─── Options d'écran ───────────────────────────────────────────────
 

@@ -85,7 +85,7 @@ function Scanner({ onScan, onClose }: Omit<IsbnScannerProps, 'visible'>) {
 
       {blocked ? (
         <View style={[styles.blocked, { paddingBottom: insets.bottom + spacing.xl }]}>
-          <Text style={styles.blockedText}>L'appareil photo est coupé pour chapi</Text>
+          <Text style={styles.blockedText}>L’appareil photo est coupé pour chapi</Text>
           <Button3D variant="secondary" onPress={() => Linking.openSettings()}>
             Réglages
           </Button3D>

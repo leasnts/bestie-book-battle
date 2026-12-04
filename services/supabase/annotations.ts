@@ -3,7 +3,7 @@
  *
  * L'anti-spoil n'est pas ici : il est en base (RLS). Ce service ne filtre rien —
  * une note posée plus loin que ma progression n'arrive tout simplement pas.
- * Voir `scripts/add-annotations.sql`.
+ * Voir `supabase/legacy/add-annotations.sql`.
  */
 
 import { decode } from 'base64-arraybuffer';

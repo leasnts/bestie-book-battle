@@ -49,7 +49,7 @@ import { isAppleAuthAvailable } from '../../services/supabase/auth';
 import { useAuthStore } from '../../stores/authStore';
 import { useOnboardingStore } from '../../stores/onboardingStore';
 import { useSplashStore } from '../../stores/splashStore';
-import { colors, fonts, inkGradient, lowki, spacing } from '../../utils/constants';
+import { colors, fonts, spacing } from '../../utils/constants';
 import { firstStep } from '../../utils/onboardingFlow';
 import { nudge, oops } from '../../utils/notice';
 

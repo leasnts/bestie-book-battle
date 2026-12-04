@@ -9,7 +9,7 @@
  *   Ton book club, livre après livre
  *   Vos lectures, vos notes, votre étagère
  *   [ Créer mon book club ]
- *   [ J'ai un code ]
+ *   [ J’ai un code ]
  *
  * Pas de contenu : une invitation. Chercher des book clubs viendra plus tard (#250).
  */
@@ -60,7 +60,7 @@ export default function BookClubEmpty({ onCreate, onJoin }: { onCreate: () => vo
           Créer mon book club
         </Button3D>
         <Button3D variant="secondary" onPress={onJoin}>
-          J'ai un code
+          J’ai un code
         </Button3D>
       </View>
     </View>

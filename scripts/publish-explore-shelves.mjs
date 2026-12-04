@@ -1,6 +1,6 @@
 /**
  * Publie les étagères du mois d'Explorer dans Supabase (table explore_shelves,
- * scripts/add-explore-shelves.sql) : l'app les affiche sans être republiée.
+ * supabase/legacy/add-explore-shelves.sql) : l'app les affiche sans être republiée.
  *
  * Entrée : constants/exploreMonthly.json, la liste choisie chaque mois par la
  * tâche Claude planifiée (titre, auteur·ice, `search` si le titre français

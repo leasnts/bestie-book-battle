@@ -54,3 +54,10 @@ assets/fonts/WelcomeValentines*
 store-screenshots/engine/node_modules/
 store-screenshots/assets/brand/fonts/
 **/WelcomeValentines*.ttf
+
+# Application iOS uniquement : le dossier Android n'est pas maintenu
+android/
+
+# Builds locaux et captures de travail
+ios/build-device/
+store-screenshots/

@@ -16,7 +16,7 @@
 import { Image } from 'expo-image';
 import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { colors, creamAlpha, inkAlpha, shadowAlpha, dropShadow } from '../../utils/constants';
+import { inkAlpha, dropShadow } from '../../utils/constants';
 
 /** Ratio d'une couverture : 50:70 (largeur:hauteur) */
 export const COVER_RATIO = 50 / 70;

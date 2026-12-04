@@ -222,6 +222,7 @@ export default function WrappedShare({ data, rating, bottom }: { data: BookWrapp
     setBusy(true);
     try {
       // Module natif : absent tant que l'app n'a pas été recompilée
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { captureRef } = require('react-native-view-shot');
       const uri = await captureRef(target, { format: 'png', width: 1080, height: 1920, result: 'tmpfile' });
       await Share.share({ url: uri });

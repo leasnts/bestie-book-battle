@@ -58,7 +58,7 @@ export default function ClubPickRoute() {
         <View style={styles.ctas}>
           <View style={styles.cta}>
             <Button3D variant="secondary" onPress={() => router.replace('/club-code')}>
-              J'ai un code
+              J’ai un code
             </Button3D>
           </View>
           <View style={styles.cta}>

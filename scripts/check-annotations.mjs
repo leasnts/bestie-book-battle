@@ -6,7 +6,7 @@
  *
  * Il compile le fichier avec esbuild (déjà installé), l'importe, et compare
  * quelques cas au résultat attendu. Les règles ici doivent rester d'accord avec
- * scripts/add-annotations.sql : la base filtre, l'app affiche.
+ * supabase/legacy/add-annotations.sql : la base filtre, l'app affiche.
  */
 
 import { execFileSync } from 'node:child_process';

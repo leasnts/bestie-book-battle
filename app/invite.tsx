@@ -102,7 +102,7 @@ export default function InviteRoute() {
             </View>
           )}
 
-          <Text style={styles.label}>Code d'invitation</Text>
+          <Text style={styles.label}>Code d’invitation</Text>
           <View>
             <Pressable
               style={styles.codeBox}
