@@ -101,7 +101,7 @@ export default function SettingsRoute() {
   const handleDelete = () => {
     Alert.alert(
       'Supprimer mon compte',
-      'Cette action est irréversible. Ton profil, tes lectures et ta progression seront définitivement supprimés.',
+      'Irréversible. Ton profil, ta progression, tes notes et tes photos seront effacés. Tes lectures et clubs partagés restent à ton groupe.',
       [
         { text: 'Annuler', style: 'cancel' },
         {

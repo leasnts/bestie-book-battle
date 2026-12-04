@@ -439,29 +439,22 @@ async function handleAuthChange(
 }
 
 /**
- * Supprimer le compte utilisateur
+ * Supprimer mon compte, vraiment (#267).
  *
- * Supprime le profil dans la table users, puis déconnecte la session Supabase.
- * Note : la suppression complète du compte dans auth.users nécessite une
- * Edge Function côté serveur (service role key) — à implémenter si besoin.
- *
- * @param userId - L'ID de l'utilisateur à supprimer
+ * L'Edge Function delete-account fait tout côté serveur, dans une transaction :
+ * mes clubs et lectures partagés passent au membre suivant, le reste (profil,
+ * progression, notes, réactions, envies, fichiers, compte de connexion) est
+ * effacé. Puis on oublie la session sur ce téléphone.
  */
-export async function deleteUserAccount(userId: string): Promise<void> {
-  try {
-    const { error: deleteError } = await supabase
-      .from('users')
-      .delete()
-      .eq('id', userId);
-
-    if (deleteError) throw deleteError;
-
-    const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
-    if (signOutError) throw signOutError;
-  } catch (error: any) {
+export async function deleteUserAccount(): Promise<void> {
+  const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
+  if (error) {
     console.error('Erreur lors de la suppression du compte :', error);
     throw error;
   }
+  await AsyncStorage.removeItem(PUSH_TOKEN_SENT_KEY);
+  // Le compte n'existe plus : la session locale suffit à effacer
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
 }
 
 /**

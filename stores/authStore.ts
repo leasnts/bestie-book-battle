@@ -231,7 +231,7 @@ export const useAuthStore = create<AuthStore>()(
     if (!user) throw new Error('Aucun utilisateur connecté');
     set({ isLoading: true });
     try {
-      await deleteUserAccount(user.id);
+      await deleteUserAccount();
       useProjectStore.getState().reset();
       useClubStore.getState().reset();
       useExploreStore.getState().reset();
