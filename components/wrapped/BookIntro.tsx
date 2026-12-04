@@ -59,8 +59,8 @@ function pageP(flip: number, i: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-/** Toute la durée de la diapo : le tampon, les confettis, un temps pour le regarder */
-export const INTRO_DURATION = T.stamp + 2400;
+/** Toute la durée de la diapo : dès que le tampon est posé, on passe à la suivante */
+export const INTRO_DURATION = T.stamp + 1000;
 
 const PAPER = ["#fffaf3", "#eadccd"] as const;
 /** Une couverture sans image : chocolat, le titre dessus */
